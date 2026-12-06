@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+*.local
+.DS_Store
+# Never commit real data, backups or exports
+*.peryo
+*.backup
+export-*.json
+export-*.csv

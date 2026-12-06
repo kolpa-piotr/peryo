@@ -1,0 +1,56 @@
+# Peryo
+
+A private cycle tracker for iPhone and iPad. Web app (PWA) on GitHub Pages, everything encrypted on the device.
+Spec, design and rule set live in the claude.ai project "Period App".
+
+**Not a medical device and not contraception.**
+
+## Status: Phase 1 – Foundation ✅
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| App shell, bottom bar, + sheet | `src/app.tsx`, `src/ui/` | Today · Calendar · [+] · Insights · You |
+| 4-step setup | `src/ui/Setup.tsx` | About you → Your cycle → Life stage → What to track |
+| Encrypted storage | `src/data/crypto.ts`, `db.ts`, `store.ts` | AES-GCM-256, random key, opaque HMAC ids, AAD per record |
+| Prediction engine | `src/engine/predict.ts` | Shrunk recency-weighted median ± spread, confidence, missed-log flag, egg release, fertile window, phases, special states |
+| Period logging | `src/ui/LogSheet.tsx` | + → Period → flow (two taps) |
+| Calendar | `src/ui/Calendar.tsx` | Logged solid, next period dashed, fertile light blue, egg day ringed |
+| Insights (basic) | `src/ui/Insights.tsx` | Cycle-length chart, numbers, prediction accuracy |
+| You (basic) | `src/ui/You.tsx` | Life stage, JSON export, delete everything |
+| PWA | `public/` | Manifest, pink-dot icon, offline service worker, strict CSP |
+| Deploy | `.github/workflows/deploy.yml` | Tests → build → GitHub Pages on every push to `main` |
+| Tests | `*.test.ts` | 25 tests: storage leaks nothing readable, golden cycle histories |
+
+All copy is in `src/strings.ts` (English for now).
+
+## Run it on your computer
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests
+npm run build    # production build in dist/
+```
+
+## Deploy (one-time setup)
+
+1. Create a **public** repo on GitHub called `peryo` (it only ever holds code, never data).
+2. Push this folder to its `main` branch.
+3. Repo → **Settings → Pages → Source: GitHub Actions**.
+4. Wait for the Actions run to go green. The app is at `https://<your-user>.github.io/peryo/`.
+
+## Install on the iPhone / iPad
+
+1. Open the Pages URL in **Safari**.
+2. Share → **Add to Home Screen** → Add.
+3. Open it from the pink dot on the home screen (not from Safari), so iOS gives it persistent storage.
+
+## Next phases
+
+2. Logging: full + sheet, 7-step check-in, sex log, tests, notes
+3. Pain and painkillers (verified Polish leaflets first)
+4. Rules engine: patterns, health notes, crisis screen
+5. Sync: Cloudflare Worker, QR pairing for the iPad, backup
+6. AI analysis
+7. Scriptable widget and reminders
+8. Polish: doctor report, accessibility

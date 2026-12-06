@@ -1,0 +1,143 @@
+/**
+ * All user-facing copy in one place, so Polish or German can be added later
+ * by copying this object. Health notes and crisis copy (phase 4) will live here too,
+ * fixed and human-written — never generated.
+ */
+import type { Flow, LifeStage } from './data/types';
+import type { Confidence, Phase } from './engine/predict';
+
+export const t = {
+  appName: 'Peryo',
+  tabs: { today: 'Today', calendar: 'Calendar', log: 'Log something', insights: 'Insights', you: 'You' },
+
+  flow: { none: 'None', spotting: 'Spotting', light: 'Light', medium: 'Medium', heavy: 'Heavy' } satisfies Record<Flow, string>,
+  phase: { period: 'Period', before: 'Before', egg: 'Ovulation', after: 'After' } satisfies Record<Phase, string>,
+  phaseTitle: {
+    period: 'Period phase',
+    before: 'Before ovulation',
+    egg: 'Ovulation phase',
+    after: 'After ovulation',
+  } satisfies Record<Phase, string>,
+  confidence: { low: 'Low', medium: 'Medium', high: 'High' } satisfies Record<Confidence, string>,
+
+  lifeStage: {
+    cycling: ['Natural cycles', 'No hormonal contraception'],
+    hormonal_contraception: ['Hormonal contraception', 'Pill, ring, patch, implant or hormonal IUD'],
+    stopped_contraception: ['Recently stopped contraception', 'Cycles may be irregular for a few months'],
+    pregnant: ['Pregnant', 'Predictions pause'],
+    postpartum: ['After birth or breastfeeding', 'Predictions pause until the first period'],
+    perimenopause: ['Perimenopause', 'Cycles changing, usually from 40+'],
+  } satisfies Record<LifeStage, [string, string]>,
+
+  today: {
+    dayOf: (n: number) => `of about ${n}`,
+    mostLikely: 'Most likely you’re in your',
+    eggTomorrow: 'Egg release likely tomorrow',
+    eggToday: 'Egg release likely today',
+    eggIn: (n: number) => `Egg release likely in ${n} days`,
+    eggWas: 'Egg release likely happened',
+    eggSub: (d: string, sd: number) => `${d} · estimate, ±${sd} days`,
+    nextLikely: 'Next period likely',
+    inAbout: (n: number) => (n <= 0 ? 'any day now' : n === 1 ? 'in about 1 day' : `in about ${n} days`),
+    late: (n: number) => (n === 1 ? 'Late by 1 day' : `Late by ${n} days`),
+    lateSub: 'Past the likely range. If there’s any chance of pregnancy, a test can help.',
+    confidence: (c: string) => [c, 'confidence'],
+    checkIn: 'How do you feel?',
+    checkInBtn: 'Check in',
+    painkillers: 'Painkillers',
+    soon: 'Soon',
+    noData: 'Log your period to start',
+    noDataSub: 'Tap + and choose Period on the first day you bleed. Predictions start from there.',
+    paused: { pregnant: 'Predictions are paused while you’re pregnant.', postpartum: 'Predictions are paused until your first period after birth.' },
+    contraception: 'On hormonal contraception, bleeds are withdrawal bleeds, so phases and the fertile window are hidden.',
+    irregular: 'After stopping contraception, the next few cycles may be irregular.',
+    missedQ: (d: string) => `Did you have a period around ${d}?`,
+    missedSub: 'This cycle looks unusually long — a period may not have been logged. It’s left out of predictions.',
+    missedYes: 'Yes, log it',
+    missedNo: 'No',
+  },
+
+  log: {
+    title: 'Log',
+    dateToday: 'Today',
+    dateYesterday: 'Yesterday',
+    pickDate: 'Other day',
+    tiles: { period: 'Period', pain: 'Pain', painkiller: 'Painkiller', sex: 'Sex', checkIn: 'Check-in', test: 'Test', note: 'Note' },
+    flowQ: 'Bleeding',
+    saved: 'Saved',
+    clear: 'Clear this day',
+    done: 'Done',
+  },
+
+  calendar: {
+    legendPeriod: 'Period',
+    legendPred: 'Next period (estimate)',
+    legendFertile: 'Fertile days (estimate)',
+    legendEgg: 'Egg release (estimate)',
+    prev: 'Previous month',
+    next: 'Next month',
+    todayBtn: 'Today',
+  },
+
+  insights: {
+    title: 'Insights',
+    cycleLengths: 'Cycle lengths',
+    cycleLengthsSub: 'Dashed bars look like a missed log and are left out.',
+    stats: 'Your numbers',
+    avgCycle: 'Most likely cycle length',
+    avgPeriod: 'Usual period length',
+    cyclesLogged: 'Cycles logged',
+    accuracy: 'Prediction accuracy',
+    accuracyVal: (d: number) => `off by ${d} day${d === 1 ? '' : 's'} on average`,
+    needMore: (n: number) => `Log ${n} more cycle${n === 1 ? '' : 's'} to see patterns.`,
+    aiSoon: 'AI analysis and symptom patterns arrive in later phases.',
+  },
+
+  you: {
+    title: 'You',
+    lifeStage: 'Life stage',
+    aboutYou: 'About you',
+    yourData: 'Your data',
+    export: 'Export as JSON',
+    exportSub: 'A plain, unencrypted copy — keep it somewhere private.',
+    deleteAll: 'Delete everything',
+    deleteConfirm: 'Delete all data on this device? This can’t be undone.',
+    deleteConfirm2: 'Really delete? There is no backup yet.',
+    version: 'Peryo 0.1 · phase 1 (this device only)',
+  },
+
+  setup: {
+    welcomeTitle: 'peryo',
+    welcomeSub: 'A private cycle tracker. Everything is encrypted on this device. No account, no trackers.',
+    start: 'Get started',
+    next: 'Next',
+    back: 'Back',
+    finish: 'Start using Peryo',
+    skip: 'Skip',
+    optional: 'All optional — it helps predictions and suggestions.',
+    about: 'About you',
+    age: 'Age',
+    height: 'Height (cm)',
+    weight: 'Weight (kg)',
+    activity: 'Activity',
+    activityOpts: { low: 'Low', moderate: 'Moderate', high: 'High' },
+    cycle: 'Your cycle',
+    lastStart: 'When did your last period start?',
+    lastStartHint: 'Roughly is fine. Skip if you don’t know.',
+    usualCycle: 'Usual cycle length (days)',
+    usualCycleHint: 'From the first day of one period to the next. Leave empty if unsure.',
+    usualPeriod: 'Usual period length (days)',
+    stage: 'Life stage',
+    track: 'What to track',
+    trackSub: 'All on by default. You can change this later in You.',
+    trackItems: {
+      phases: ['Phases & ovulation', 'Shown as estimates — never for contraception'],
+      checkIn: ['Daily check-in', 'Pain, discharge, breasts, mood, skin'],
+      sex: ['Sex', 'Never shown in widgets or notifications'],
+      painkillers: ['Painkillers', 'Shows what the leaflet says, never a dose'],
+      aiTips: ['AI tips', 'Personal suggestions from your logs'],
+    },
+  },
+
+  disclaimer: 'Peryo is an awareness tool. It isn’t a medical device and isn’t contraception.',
+};
