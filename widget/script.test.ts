@@ -92,7 +92,7 @@ describe('Scriptable widget (mocked)', () => {
     expect(dark.length).toBe(6); // days 1–5 + today (day 21)
     const tallest = Math.max(...row.children.map((b: any) => b.size.h));
     expect(row.children.findIndex((b: any) => b.size.h === tallest)).toBe(20);
-    expect(env.widget().backgroundColor.hex).toBe('#FF8AD0');
+    expect((env.widget() as any).backgroundColor.hex).toBe('#FF8AD0');
   });
 
   it('schedules neutral reminders for the coming week', async () => {
