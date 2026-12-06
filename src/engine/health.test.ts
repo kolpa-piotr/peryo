@@ -8,6 +8,7 @@ import type { Dose, Profile, SexLog } from '../data/types';
 import { predict } from './predict';
 import { crisisFlag, healthNotes, type NoteId } from './health';
 import { build, type History } from './testkit';
+import { healthyPerson } from './realism';
 
 const P: Profile = { lifeStage: 'cycling', age: 27 };
 
@@ -137,9 +138,19 @@ describe('pain', () => {
     expect(has(h, h.date(3, 5), 'relief_not_helping', { doses })).toBe(true);
     expect(has(h, h.date(3, 5), 'relief_not_helping', { doses: doses.slice(1) })).toBe(false);
   });
-  it('pain affecting work in 2 cycles → check', () => {
+  it('pain changed plans in 2 cycles → info only (ordinary period pain), no doctor', () => {
     const h = build('2026-01-01', [28, 28, 28]).on(0, 1, { cramps: 7, impact: true }).on(1, 1, { cramps: 8, impact: true });
-    expect(has(h, h.date(3, 5), 'pain_impact')).toBe(true);
+    expect(has(h, h.date(3, 5), 'pain_impact')).toBe(false);
+    expect(notes(h, h.date(3, 5)).find((n) => n.id === 'pain_impact_info')?.level).toBe('info');
+  });
+  it('severe pain that keeps disrupting days (3 of 6 cycles, ≥7/10) → check', () => {
+    const h = build('2026-01-01', [28, 28, 28, 28]).on(0, 1, { cramps: 8, impact: true }).on(1, 1, { cramps: 7, impact: true }).on(2, 1, { cramps: 5, impact: true, reliefTried: ['painkiller'], reliefHelped: 'no' });
+    expect(notes(h, h.date(4, 5)).find((n) => n.id === 'pain_impact')?.level).toBe('check');
+  });
+  it('mild pain that changed plans in 3 cycles but was never severe → still info', () => {
+    const h = build('2026-01-01', [28, 28, 28, 28]).on(0, 1, { cramps: 4, impact: true }).on(1, 1, { cramps: 4, impact: true }).on(2, 1, { cramps: 5, impact: true });
+    expect(has(h, h.date(4, 5), 'pain_impact')).toBe(false);
+    expect(has(h, h.date(4, 5), 'pain_impact_info')).toBe(true);
   });
   it('URGENT: sudden one-sided pain in the last 3 days; not a week later', () => {
     const h = build('2026-01-01', [28, 28]).on(2, 3, { otherPain: ['one_sided_sudden'] });
@@ -188,10 +199,17 @@ describe('breasts', () => {
 });
 
 describe('mood', () => {
-  it('premenstrual low mood in 2+ cycles → check', () => {
+  it('marked premenstrual low mood (5/6) in 2+ cycles → check', () => {
     const h = build('2026-01-01', [28, 28, 28]);
     for (const i of [0, 1, 2]) for (let d = -5; d <= -1; d++) h.on(i, d, { mood: { low: 5 } });
     expect(notes(h, h.date(3, 3)).find((n) => n.id === 'mood_premenstrual')).toMatchObject({ level: 'check', items: ['low'] });
+  });
+  it('ordinary premenstrual dip (4/6, no impact) → info, no doctor', () => {
+    const h = build('2026-01-01', [28, 28, 28]);
+    for (const i of [0, 1, 2]) for (let d = -5; d <= -1; d++) h.on(i, d, { mood: { low: 4 } });
+    const r = notes(h, h.date(3, 3));
+    expect(r.find((n) => n.id === 'mood_premenstrual')).toBeUndefined();
+    expect(r.find((n) => n.id === 'mood_premenstrual_info')?.level).toBe('info');
   });
   it('low mood all cycle long → mood_all_cycle, not a premenstrual note', () => {
     const h = build('2026-01-01', [28, 28, 28]);
@@ -199,6 +217,21 @@ describe('mood', () => {
     const r = ids(h, h.date(3, 3));
     expect(r).toContain('mood_all_cycle');
     expect(r).not.toContain('mood_premenstrual');
+  });
+});
+
+describe('does it nag? 300 realistic healthy histories', () => {
+  it('almost nobody healthy is told to see a doctor, nobody gets an urgent note', () => {
+    let check = 0, urgent = 0;
+    for (let i = 1; i <= 300; i++) {
+      const h = healthyPerson(i);
+      const p = predict(h.days.values(), { lifeStage: 'cycling', age: 28 }, h.today);
+      const r = healthNotes({ days: h.days, sex: [], doses: h.doses, profile: { lifeStage: 'cycling', age: 28 }, pred: p, today: h.today });
+      if (r.some((n) => n.level === 'check')) check++;
+      if (r.some((n) => n.level === 'urgent')) urgent++;
+    }
+    expect(urgent).toBe(0);
+    expect(check).toBeLessThanOrEqual(6); // ≤2 % — only true guideline findings (e.g. cycles under 24 days)
   });
 });
 

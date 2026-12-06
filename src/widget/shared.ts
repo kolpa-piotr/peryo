@@ -135,12 +135,10 @@ export function view(b: WidgetBlob | null, today: string): WidgetView {
     return { ready: !!b, checkedIn: !!b?.checkIns.includes(today), strip, progress: 0, bars: [] };
   }
   const L = Math.max(10, Math.round(b.cycleLength));
-  // If the app hasn't updated for a while, roll the anchor forward by whole predicted cycles
-  let start = b.lastStart;
-  let next = b.nextStart ?? plusDays(start, L);
-  while (dayDiff(next, today) >= Math.max(3, b.periodLength) && dayDiff(start, today) > L + 7) {
-    start = next; next = plusDays(next, L);
-  }
+  // Never invent a period she didn't log: if the expected day has passed, keep counting the cycle and say
+  // "any day" until a real period is logged in the app.
+  const start = b.lastStart;
+  const next = b.nextStart ?? plusDays(start, L);
   const cycleDay = dayDiff(start, today) + 1;
   const daysToNext = dayDiff(today, next);
   const starts = [next, plusDays(next, L), plusDays(next, 2 * L)];

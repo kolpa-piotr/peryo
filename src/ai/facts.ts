@@ -12,6 +12,7 @@ import { RELIEF_TRIED } from '../data/types';
 import type { Prediction } from '../engine/predict';
 import { findPatterns, phaseRates, type Symptom } from '../engine/patterns';
 import { forecastCycles, outlook, planner, type OutlookSymptom } from '../engine/forecast';
+import { certainty } from '../engine/certainty';
 import { crampsByPeriodDay, whatHelped } from '../engine/painRelief';
 import type { Product } from '../data/products';
 
@@ -85,14 +86,18 @@ export function buildFacts(x: FactInput): Fact[] {
     : `Your recent cycles ranged from ${Math.min(...lens)} to ${Math.max(...lens)} days.`);
   add(`Your period usually lasts ${p.periodLength} days.`);
   if (p.cycleDay) add(`You’re on day ${p.cycleDay} of your cycle${p.phase && !p.hideFertility ? `, ${PHASE_WORDS[p.phase]}` : ''}.`);
-  if (p.lateByDays) add(`Your period is ${p.lateByDays} days later than the predicted range.`);
+  if (p.lateByDays) add(`Your period is ${p.lateByDays} days later than expected. Peryo doesn’t guess a new date while it’s late; the forecast resets on the day it starts.`);
   else if (p.nextStart && p.rangeStart && p.rangeEnd) add(`Your next period is most likely ${rel(today, p.nextStart)} (somewhere ${span(today, p.rangeStart, p.rangeEnd)}).`);
   if (!p.hideFertility && p.fertileStart && p.fertileEnd && p.fertileEnd >= today) {
     add(`Your estimated fertile window: ${span(today, p.fertileStart > today ? p.fertileStart : today, p.fertileEnd)}. This is an estimate, not contraception.`);
   }
   if (p.mayBeIrregular) add('Cycles may be irregular for a while after stopping hormonal contraception.');
 
-  const fc = forecastCycles(p, today, 6).slice(1, 4);
+  const c = certainty(p, x.profile);
+  if (c?.better.id === 'after') add(`The forecast becomes more reliable after ${c.better.periods} more ${c.better.periods === 1 ? 'period is' : 'periods are'} logged.`);
+  else if (c?.better.id === 'steadier') add('Because your cycles vary, the forecast window stays wide — that’s normal and honest, not a fault.');
+
+  const fc = p.lateByDays ? [] : forecastCycles(p, today, 6).slice(1, 4);
   if (fc.length) add(`After that, periods most likely come in about ${list(fc.map((f) => String(diffDays(today, f.start))))} days — the further ahead, the less certain.`);
 
   // Patterns across cycles

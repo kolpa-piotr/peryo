@@ -105,6 +105,35 @@ export const t = {
     aiSoon: 'Forecasts sharpen with every cycle you log.',
   },
 
+  certainty: {
+    title: 'How sure is this?',
+    level: { low: 'Rough guess', medium: 'Fairly sure', high: 'Sure' } satisfies Record<Confidence, string>,
+    window: (n: number) => `Likely within a ${n}-day window`,
+    why: 'Why',
+    better: 'When it gets better',
+    reason: {
+      setup_only: () => 'No full cycle logged yet — this comes from the cycle length you gave at setup.',
+      few_cycles: (n: number) => (n === 1 ? 'Only 1 cycle logged so far.' : `Only ${n} cycles logged so far.`),
+      varied: (min: number, max: number) => `Your recent cycles ranged from ${min} to ${max} days, so the window has to be wider.`,
+      steady: (n: number, min: number, max: number) => (min === max ? `Your last ${n} cycles were all ${min} days.` : `Your last ${n} cycles stayed between ${min} and ${max} days.`),
+      left_out: (n: number) => (n === 1 ? 'One cycle looked like a missed log, so it’s left out.' : `${n} cycles looked like missed logs, so they’re left out.`),
+      after_contraception: () => 'Cycles often take a few months to settle after stopping contraception.',
+      late: (d: number) => `It’s ${d === 1 ? '1 day' : `${d} days`} later than expected and past the likely window. Peryo won’t make up a new date. A few days late is common — stress, illness, travel or poor sleep can shift it.`,
+      hormonal: () => 'On hormonal contraception, bleeding follows the method, not a natural cycle.',
+    },
+    short: {
+      setup_only: 'setup answer only', few_cycles: (n: number) => (n === 1 ? '1 cycle logged' : `${n} cycles logged`),
+      varied: (min: number, max: number) => `cycles varied ${min}–${max} days`, steady: (n: number) => `${n} steady cycles`,
+      left_out: 'one cycle left out', after_contraception: 'settling after contraception', late: 'later than expected', hormonal: 'follows your contraception',
+    },
+    next: {
+      after: (n: number, to: Confidence) => `${to === 'high' ? 'Gets sharper' : 'Becomes more reliable'} after ${n === 1 ? '1 more period' : `${n} more periods`}.`,
+      steadier: 'More logs won’t narrow this much while your cycles vary. That’s normal — the window just stays honest about it.',
+      when_it_starts: 'Log it on the day it starts and everything resets from there.',
+      lateCheck: 'If there’s still nothing 60 days after your last period began, Peryo will suggest a check.',
+      already: 'About as precise as a calendar forecast gets. It keeps adjusting as you log.',
+    },
+  },
   forecast: {
     stripTitle: 'Next 2 weeks',
     todayShort: 'Now',
@@ -211,7 +240,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete everything on all your devices and the server? This can’t be undone.',
     deleteConfirm2: 'Really delete everything?',
-    version: 'Peryo 0.7 · phase 7',
+    version: 'Peryo 0.7.1 · phase 7',
   },
 
   setup: {
@@ -472,7 +501,8 @@ export const t = {
       pain_sex_once: { title: 'Pain during sex', body: () => 'You logged pain during sex. If it happens again, it’s worth mentioning to a doctor or gynaecologist.' },
       pain_sex: { title: 'Pain during sex', body: (n: number) => `You logged pain during sex ${n} times. It’s worth mentioning to a doctor or gynaecologist — it can be looked into.` },
       relief_not_helping: { title: 'Painkillers not helping enough', body: (n: number) => `In ${n} cycles in a row, painkillers didn’t help much. It’s worth talking to a doctor or gynaecologist about your period pain.` },
-      pain_impact: { title: 'Pain affecting your days', body: (n: number) => `Pain affected your work or plans in ${n} cycles. You don’t have to just put up with it — a doctor or gynaecologist can help.` },
+      pain_impact: { title: 'Pain keeps disrupting your days', body: (n: number) => `Strong pain changed your plans in ${n} of your recent cycles, and painkillers or heat didn’t always help. You don’t have to just put up with that — a doctor or gynaecologist can help, and your logs show them the pattern.` },
+      pain_impact_info: { title: 'Pain changed your plans', body: (n: number) => `Pain changed your plans in ${n} cycles. Pain & relief shows which days are usually worst and what helped you before. If it starts happening most cycles, or relief stops working, Peryo will tell you.` },
       urgent_one_sided: { title: 'Please get checked today', body: () => 'Sudden, strong pain on one side of your lower tummy needs checking the same day. See a doctor or go to an emergency department today. If it’s very bad or you feel faint, call 112.' },
       shoulder_tip: { title: 'Shoulder-tip pain around your period', body: (n: number) => `You logged shoulder-tip pain around your period in ${n} cycles. It’s worth mentioning to a doctor or gynaecologist.` },
       discharge_fishy_grey: { title: 'Unusual discharge', body: (n: number) => `You logged grey discharge or a fishy smell on ${n} days. It’s worth getting checked — a pharmacist, doctor or gynaecologist can help.` },
@@ -487,6 +517,7 @@ export const t = {
       urgent_breast_fever: { title: 'Please get checked today', body: () => 'A hot, red breast together with a fever needs checking the same day. See a doctor today. If you feel very unwell, call 112.' },
       breast_one_side: { title: 'Breast pain on one side', body: (n: number) => `You logged breast pain on one side on several days in ${n} cycles. It’s worth mentioning to a doctor.` },
       breast_premenstrual: { title: 'Tender breasts before your period', body: (n: number, of: number) => `Your breasts tend to feel tender in the week before your period (${n} of ${of} cycles). This is very common and usually eases once the period starts.` },
+      mood_premenstrual_info: { title: 'Mood before your period', body: (n: number, of: number, items: string) => `${items} tends to rise in the week before your period (${n} of your last ${of} cycles). That’s very common — the Next 2 weeks strip shows when it’s coming, so you can plan lighter days.` },
       mood_premenstrual: { title: 'Mood before your period', body: (n: number, of: number, items: string) => `${items} rose in the week before your period in ${n} of your last ${of} cycles. If it’s affecting your life, it’s worth talking to a doctor — your logs can help show the pattern.` },
       mood_all_cycle: { title: 'Low mood across your cycle', body: (n: number) => `You logged low mood or anxiety through most of your cycle in ${n} cycles. It doesn’t seem tied to your cycle, and it’s worth talking to a doctor or someone you trust. If you ever feel unsafe, Crisis help in You has numbers you can call any time.` },
       cycles_more_variable: { title: 'Cycles changing', body: () => 'Your cycle length has jumped by a week or more a few times this year. This is common from your 40s. If it bothers you, a doctor can talk it through.' },

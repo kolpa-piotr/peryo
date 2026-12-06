@@ -56,10 +56,11 @@ describe('widget faces', () => {
     expect(inWords(view(blob(), '2026-12-15').daysToNext)).toBe('any day');
   });
 
-  it('rolls forward if the app has not been opened for a long time', () => {
+  it('never invents a period: long after the expected day it keeps counting and says "any day"', () => {
     const v = view(blob(), '2027-01-20');
-    expect(v.cycleDay).toBeGreaterThan(0);
-    expect(v.cycleDay).toBeLessThanOrEqual(35);
+    expect(v.cycleDay).toBeGreaterThan(35);
+    expect(inWords(v.daysToNext)).toBe('any day');
+    expect(v.bars.length).toBe(v.cycleDay);
   });
 
   it('paused or empty shows no numbers', () => {

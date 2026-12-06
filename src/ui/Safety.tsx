@@ -79,7 +79,7 @@ export function CrisisScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-function useEsc(fn: () => void) {
+export function useEsc(fn: () => void) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => e.key === 'Escape' && fn();
     window.addEventListener('keydown', h);

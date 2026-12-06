@@ -23,9 +23,11 @@ interface Props {
   onOpenNote: (n: HealthNote) => void;
   /** Today & tomorrow outlook (phase 6) */
   outlook?: ComponentChildren;
+  /** "How sure is this?" strip under the next-period card */
+  certainty?: ComponentChildren;
 }
 
-export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote, outlook }: Props) {
+export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote, outlook, certainty }: Props) {
   // One prompt at a time: a "worth checking" note beats the missed-log question, which beats an info note
   const showNote = note && (note.level === 'check' || !p.missedLogQuestion);
   const showPhases = track.phases;
@@ -85,7 +87,7 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
             </section>
           )}
 
-          <button class="card-pink" onClick={onOpenCalendar} aria-label={`${t.today.nextLikely} ${fmtRange(p.rangeStart!, p.rangeEnd!)}, ${t.confidence[p.confidence]} confidence. Open calendar.`}>
+          <button class="card-pink" onClick={onOpenCalendar} aria-label={`${t.today.nextLikely} ${fmtRange(p.rangeStart!, p.rangeEnd!)}, ${t.certainty.level[p.lateByDays ? 'low' : p.confidence]}. Open calendar.`}>
             <div>
               {p.lateByDays ? (
                 <>
@@ -101,8 +103,8 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
                 </>
               )}
             </div>
-            <span class="chip">{t.confidence[p.confidence]}<br />confidence</span>
           </button>
+          {certainty}
         </>
       )}
 

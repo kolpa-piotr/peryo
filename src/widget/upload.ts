@@ -24,7 +24,7 @@ export function buildBlob(p: Prediction, days: Map<ISODate, DayLog>, w: WidgetSe
     lastStart: ok ? p.lastStart : undefined,
     cycleLength: Math.round(p.cycleLength * 10) / 10,
     periodLength: p.periodLength,
-    nextStart: ok ? (p.lateByDays ? addDays(today, 1) : p.nextStart) : undefined,
+    nextStart: ok ? (p.lateByDays ? today : p.nextStart) : undefined, // late → "any day", never a made-up "tomorrow"
     rangeStart: ok && !p.lateByDays ? p.rangeStart : undefined,
     checkIns,
     missedLog: !!p.missedLogQuestion || undefined,

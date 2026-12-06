@@ -390,3 +390,17 @@ h1, h2, h3, p { margin: 0; }
 .wsteps .st-sub { font-size: 14px; font-weight: 600; color: var(--muted); }
 .pill-sm2 { min-height: 40px; padding: 0 16px; font-size: 15px; text-decoration: none; color: var(--fg); }
 .timein { width: 110px; min-height: 40px; font-size: 16px; padding: 0 8px; }
+
+/* ── Phase 7b: how sure is this? ───────────────────────────── */
+.cmeter { display: inline-flex; gap: 3px; vertical-align: middle; }
+.cmeter i { width: 14px; height: 8px; border-radius: 4px; background: var(--line); display: block; }
+.cmeter i.on { background: var(--deep-pink); }
+.cstrip { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: -6px; padding: 10px 14px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 700; text-align: left; border: 0; }
+.cstrip-l { white-space: nowrap; }
+.cstrip-r { color: var(--muted); font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cstrip-go { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; }
+.ccard-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ccard-lvl { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+.cwin { font-size: 20px; font-weight: 800; font-family: var(--display); }
+.creasons { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.cbetter { font-size: 16px; font-weight: 600; line-height: 1.4; }

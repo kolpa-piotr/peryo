@@ -17,12 +17,12 @@ export type Level = 'info' | 'check' | 'urgent';
 export type NoteId =
   | 'cycle_short' | 'cycle_long' | 'cycle_spread' | 'no_period' | 'long_bleed_once' | 'long_bleed'
   | 'heavy' | 'heavy_repeat' | 'between_periods' | 'between_45' | 'after_sex' | 'urgent_late_bleed_pain'
-  | 'pain_outside' | 'pain_bowel_urination' | 'pain_sex_once' | 'pain_sex' | 'relief_not_helping' | 'pain_impact'
+  | 'pain_outside' | 'pain_bowel_urination' | 'pain_sex_once' | 'pain_sex' | 'relief_not_helping' | 'pain_impact' | 'pain_impact_info'
   | 'urgent_one_sided' | 'shoulder_tip'
   | 'discharge_fishy_grey' | 'discharge_curdy' | 'discharge_curdy_repeat' | 'discharge_green' | 'discharge_with_pain'
   | 'urgent_discharge_fever' | 'discharge_recurrent'
   | 'breast_change' | 'breast_hot_red' | 'urgent_breast_fever' | 'breast_one_side' | 'breast_premenstrual'
-  | 'mood_premenstrual' | 'mood_all_cycle' | 'cycles_more_variable';
+  | 'mood_premenstrual' | 'mood_premenstrual_info' | 'mood_all_cycle' | 'cycles_more_variable';
 
 export interface HealthNote {
   id: NoteId;
@@ -49,6 +49,7 @@ const isSpotOrBleed = (d?: DayLog) => d?.flow === 'spotting' || isBleed(d);
 const hasUnusual = (d?: DayLog) => !!d?.dischargeUnusual?.length;
 const pelvicPain = (d?: DayLog) => (d?.cramps ?? 0) >= 4 || !!d?.otherPain?.includes('one_sided_sudden');
 const max = (a: ISODate, b: ISODate) => (a > b ? a : b);
+const MOOD_KEYS = ['low', 'irritability', 'anxiety', 'swings'] as const;
 
 function within(date: ISODate, today: ISODate, n: number): boolean {
   const k = diffDays(date, today);
@@ -203,11 +204,17 @@ export function healthNotes(input: HealthInput): HealthNote[] {
     }
     if (best >= 3 && ev) add({ id: 'relief_not_helping', level: 'check', evidence: ev, n: best });
   }
-  // Pain affected work/plans in ≥2 cycles [S ESHRE absenteeism]
+  // Pain that changes plans [S ESHRE absenteeism; ACOG: dysmenorrhoea that disrupts life despite treatment].
+  // A day off now and then is ordinary period pain → info. "See a doctor" only when it keeps happening
+  // (≥3 of the last 6 cycles) AND it is severe (≥7/10) or treatment didn't help, in ≥2 of those cycles.
   {
-    const imp = all.filter((d) => d.impact && ((d.cramps ?? 0) >= 3 || d.otherPain?.length || d.dayShape === 'cut_short' || d.dayShape === 'stayed_in'));
+    const since = valid.length >= 6 ? valid[valid.length - 6].start : (valid[0]?.start ?? '0000-01-01');
+    const imp = all.filter((d) => d.date >= since && d.impact && ((d.cramps ?? 0) >= 3 || d.otherPain?.length || d.dayShape === 'cut_short' || d.dayShape === 'stayed_in'));
     const cyc = cyclesWith(periods, imp.map((d) => d.date));
-    if (cyc.size >= 2) add({ id: 'pain_impact', level: 'check', evidence: newest(imp.map((d) => d.date)), n: cyc.size });
+    const severe = imp.filter((d) => (d.cramps ?? 0) >= 7 || d.reliefHelped === 'no' || doses.some((x) => x.date === d.date && x.helped === 'no'));
+    const severeCyc = cyclesWith(periods, severe.map((d) => d.date));
+    if (cyc.size >= 3 && severeCyc.size >= 2) add({ id: 'pain_impact', level: 'check', evidence: newest(imp.map((d) => d.date)), n: cyc.size });
+    else if (cyc.size >= 2) add({ id: 'pain_impact_info', level: 'info', evidence: newest(imp.map((d) => d.date)), n: cyc.size });
   }
   // URGENT: sudden pain on one side (today or the last 2 days)
   {
@@ -280,7 +287,17 @@ export function healthNotes(input: HealthInput): HealthNote[] {
     const lastCycleEnd = valid.length ? addDays(valid[valid.length - 1].start, valid[valid.length - 1].length) : today;
     const moods = pr.all.filter((p) => p.status === 'consistent' && p.symptom.startsWith('mood_'));
     if (moods.length) {
-      add({ id: 'mood_premenstrual', level: 'check', evidence: lastCycleEnd, n: Math.max(...moods.map((m) => m.cyclesElevated)), of: pr.eligibleCycles, items: moods.map((m) => m.symptom.slice(5)) });
+      // A premenstrual dip is common. "Worth talking to a doctor" only when it is marked (≥5/6 on ≥2 days) or
+      // it affected her day, in ≥2 recent cycles — C-PASS/DSM-5 need impairment, not just a pattern.
+      let marked = 0;
+      for (const c of valid.slice(-6)) {
+        const pre: DayLog[] = [];
+        for (let k = Math.max(0, c.length - 7); k < c.length; k++) { const d = days.get(addDays(c.start, k)); if (d) pre.push(d); }
+        const strong = pre.filter((d) => MOOD_KEYS.some((m) => (d.mood?.[m] ?? 0) >= 5)).length;
+        if (strong >= 2 || pre.some((d) => d.impact && !isBleed(d))) marked++;
+      }
+      const base = { evidence: lastCycleEnd, n: Math.max(...moods.map((m) => m.cyclesElevated)), of: pr.eligibleCycles, items: moods.map((m) => m.symptom.slice(5)) };
+      add(marked >= 2 ? { id: 'mood_premenstrual', level: 'check', ...base } : { id: 'mood_premenstrual_info', level: 'info', ...base });
     }
     const br = pr.all.find((p) => p.symptom === 'breasts' && p.status === 'consistent');
     if (br) add({ id: 'breast_premenstrual', level: 'info', evidence: lastCycleEnd, n: br.cyclesElevated, of: pr.eligibleCycles });

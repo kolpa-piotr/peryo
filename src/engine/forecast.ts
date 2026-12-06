@@ -26,6 +26,8 @@ export interface CycleForecast {
   fertileStart?: ISODate;
   fertileEnd?: ISODate;
   confidence: Confidence;
+  /** she's already late: no real date for this one — draw it as a faint "any day" guess, never as a firm period */
+  open?: boolean;
 }
 
 const DOWN: Record<Confidence, Confidence> = { high: 'medium', medium: 'low', low: 'low' };
@@ -42,8 +44,10 @@ export function forecastCycles(p: Prediction, today: ISODate, n = 6): CycleForec
     const half = Math.max(1, Math.round(p.sigma * Math.sqrt(k)));
     const rangeStart = k === 1 && !p.lateByDays ? p.rangeStart : addDays(start, -half);
     const rangeEnd = k === 1 && !p.lateByDays ? p.rangeEnd : addDays(start, half);
-    const conf: Confidence = k === 1 ? p.confidence : k === 2 ? DOWN[p.confidence] : 'low';
+    // Late → Peryo doesn't know when it comes, so nothing after it is better than low confidence [I]
+    const conf: Confidence = p.lateByDays ? 'low' : k === 1 ? p.confidence : k === 2 ? DOWN[p.confidence] : 'low';
     const f: CycleForecast = { k, start, rangeStart, rangeEnd, periodEnd: addDays(start, p.periodLength - 1), confidence: conf };
+    if (k === 1 && p.lateByDays) f.open = true;
     if (!p.hideFertility) {
       // the fertile window of the cycle that starts with this period
       const egg = addDays(start, Math.round(mu) - L);

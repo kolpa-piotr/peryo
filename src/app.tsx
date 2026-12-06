@@ -15,6 +15,8 @@ import { templateBrief, templateTip } from './ai/templates';
 import { AskSheet, BriefCard, SentSheet, TipLine } from './ui/Ai';
 import { buildBlob, uploadWidget } from './widget/upload';
 import { ForecastDaySheet, PeriodTimeline, SymptomChart, WeekStrip } from './ui/Forecast';
+import { CertaintyCard, CertaintyStrip } from './ui/Certainty';
+import { certainty } from './engine/certainty';
 import { t } from './strings';
 import { Calendar } from './ui/Calendar';
 import { CheckIn, type StepKey } from './ui/CheckIn';
@@ -87,6 +89,8 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
   const [showSent, setShowSent] = useState(false);
   const [asking, setAsking] = useState(false);
   const [fcDay, setFcDay] = useState<ISODate | null>(null);
+  const cert = useMemo(() => certainty(p, s.profile), [p, s.profile]);
+  const hormonal = s.profile.lifeStage === 'hormonal_contraception';
   const tried = useRef(new Set<string>());
 
   // Once a week and right after a new period starts: refresh the two short lines in the background.
@@ -168,6 +172,7 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
           note={topNote}
           onOpenNote={(n) => setOpenNote(n)}
           onPainkillers={() => setSheet({ date: now, view: s.doses.length ? 'pkStatus' : 'painkiller' })}
+          certainty={cert ? <CertaintyStrip c={cert} hormonal={hormonal} /> : undefined}
           outlook={<WeekStrip o={o} onPick={(d) => setFcDay(d.date)}
             tip={track.aiTips ? <TipLine tip={aiOn ? tip : undefined} fallback={templateTip(facts)} /> : undefined} />}
         />
@@ -183,6 +188,7 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
             <>
               {track.aiTips && <BriefCard insight={aiOn ? brief : undefined} fallback={templateBrief(facts)} aiOn={aiOn}
                 onAsk={() => setAsking(true)} onShowSent={() => setShowSent(true)} />}
+              {cert && <CertaintyCard c={cert} hormonal={hormonal} />}
               <PeriodTimeline p={p} today={now} showPhases={showPhases} />
               <SymptomChart o={o} showPhases={showPhases} />
             </>

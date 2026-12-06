@@ -31,7 +31,7 @@ export function Calendar({ days, sex, p, showPhases, onPick, outlook, onFuture }
   for (const f of forecastCycles(p, now, 6)) {
     for (let i = 0; i < p.periodLength; i++) {
       const d = addDays(f.start, i);
-      if (d > now) (f.k === 1 ? predicted : far).add(d);
+      if (d > now) (f.k === 1 && !f.open ? predicted : far).add(d);
     }
     if (showPhases && f.fertileStart && f.fertileEnd) {
       for (let d = f.fertileStart; d <= f.fertileEnd; d = addDays(d, 1)) if (d >= now) fertile.add(d);
