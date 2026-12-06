@@ -10,10 +10,10 @@ import { addDays, today as todayISO, weekdayMon, type ISODate } from './lib/date
 import { DEFAULT_AI_SHARING } from './data/types';
 import { outlook as buildOutlook } from './engine/forecast';
 import { buildFacts } from './ai/facts';
-import { askPeryo, makeAnalysis, makeTip, proxyCaller, type AiErrorCode } from './ai/client';
-import { templateAnalysis, templateTip } from './ai/templates';
-import { AiOverview, AskPeryo, SentSheet } from './ui/Ai';
-import { NextPeriods, OutlookCard, Planner, SymptomChart } from './ui/Forecast';
+import { askPeryo, makeBrief, makeTip, proxyCaller } from './ai/client';
+import { templateBrief, templateTip } from './ai/templates';
+import { AskSheet, BriefCard, SentSheet, TipLine } from './ui/Ai';
+import { ForecastDaySheet, PeriodTimeline, SymptomChart, WeekStrip } from './ui/Forecast';
 import { t } from './strings';
 import { Calendar } from './ui/Calendar';
 import { CheckIn, type StepKey } from './ui/CheckIn';
@@ -69,9 +69,9 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
     if (flagged) { setSheet(null); setCrisis(true); }
   };
 
-  // ── Phase 6: forecasts (code) + AI explanations ──
+  // ── Phase 6: forecasts (code, instant) + one short AI line (background, never blocks) ──
   const track0 = s.settings.track;
-  const o = useMemo(() => buildOutlook(p, s.days, now, 30), [p, s.days, now]);
+  const o = useMemo(() => buildOutlook(p, s.days, now, 90), [p, s.days, now]);
   const sharing = s.settings.ai ?? DEFAULT_AI_SHARING;
   const facts = useMemo(
     () => buildFacts({ p, days: s.days, sex: track0.sex ? s.sex : [], doses: s.doses, products, profile: s.profile, sharing, today: now }),
@@ -79,45 +79,37 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
   );
   const aiOn = track0.aiTips && sync.status.available && sync.status.enabled;
   const week = addDays(now, -weekdayMon(now));
-  const analysisKey = `analysis:${p.lastStart ?? 'none'}:${week}`;
+  const briefKey = `brief:${p.lastStart ?? 'none'}:${week}`;
   const tipKey = `tip:${week}`;
-  const latest = (kind: 'analysis' | 'tip') => [...s.insights].reverse().find((i) => i.kind === kind && i.source === 'ai');
-  const analysis = s.insights.find((i) => i.key === analysisKey) ?? latest('analysis');
+  const brief = s.insights.find((i) => i.key === briefKey);
   const tip = s.insights.find((i) => i.key === tipKey);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiError, setAiError] = useState<AiErrorCode | undefined>();
   const [showSent, setShowSent] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [fcDay, setFcDay] = useState<ISODate | null>(null);
   const tried = useRef(new Set<string>());
-  const usableCycles = p.cycles.filter((c) => !c.missedLogSuspect).length;
 
-  const runAnalysis = async () => {
-    setAiBusy(true); setAiError(undefined);
-    try {
-      const r = await makeAnalysis(proxyCaller(store.keys.dataKey), facts, analysisKey);
-      if (r.insight.source === 'ai') await store.saveInsight(r.insight);
-      setAiError(r.error);
-    } finally { setAiBusy(false); }
-  };
-  // Once a week (and right after a new period starts): a fresh overview and tip. Only AI results are saved —
-  // a failed try is retried next time the app opens. The fixed fallback is always computed live.
+  // Once a week and right after a new period starts: refresh the two short lines in the background.
+  // Only AI results are saved (and synced); until then the fixed line built from the same facts shows.
   useEffect(() => {
     if (!aiOn || p.status !== 'ok' || !s.ready) return;
     const timer = setTimeout(async () => {
-      if (usableCycles >= 2 && !s.insights.some((i) => i.key === analysisKey) && !tried.current.has(analysisKey)) {
-        tried.current.add(analysisKey);
-        await runAnalysis();
+      const call = proxyCaller(store.keys.dataKey);
+      const jobs: Promise<void>[] = [];
+      if (!s.insights.some((i) => i.key === briefKey) && !tried.current.has(briefKey)) {
+        tried.current.add(briefKey);
+        jobs.push(makeBrief(call, facts, briefKey).then((r) => { if (r.insight.source === 'ai') return store.saveInsight(r.insight); }));
       }
       if (!s.insights.some((i) => i.key === tipKey) && !tried.current.has(tipKey)) {
         tried.current.add(tipKey);
-        const r = await makeTip(proxyCaller(store.keys.dataKey), facts, tipKey);
-        if (r.insight.source === 'ai') await store.saveInsight(r.insight);
+        jobs.push(makeTip(call, facts, tipKey).then((r) => { if (r.insight.source === 'ai') return store.saveInsight(r.insight); }));
       }
-    }, 4000); // let the first sync finish, so iPhone and iPad don't both write the same week
+      await Promise.allSettled(jobs);
+    }, 3000); // let the first sync land, so iPhone and iPad don't both write the same week
     return () => clearTimeout(timer);
-  }, [aiOn, analysisKey, tipKey, p.status, usableCycles]);
+  }, [aiOn, briefKey, tipKey, p.status]);
 
   const onAsk = async (q: string) => {
-    if (crisisFlag(q)) { setCrisis(true); return null; } // fixed crisis screen, the question is never sent
+    if (crisisFlag(q)) { setAsking(false); setCrisis(true); return null; } // fixed crisis screen, the question is never sent
     const r = await askPeryo(proxyCaller(store.keys.dataKey), facts, q);
     return { answer: r.answer.answer, ai: r.ai, error: r.error };
   };
@@ -161,27 +153,25 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
           note={topNote}
           onOpenNote={(n) => setOpenNote(n)}
           onPainkillers={() => setSheet({ date: now, view: s.doses.length ? 'pkStatus' : 'painkiller' })}
-          outlook={<OutlookCard o={o} tip={aiOn ? tip : undefined} tipFallback={aiOn && tip ? undefined : templateTip(facts)} />}
+          outlook={<WeekStrip o={o} onPick={(d) => setFcDay(d.date)}
+            tip={track.aiTips ? <TipLine tip={aiOn ? tip : undefined} fallback={templateTip(facts)} /> : undefined} />}
         />
       )}
       {tab === 'calendar' && (
-        <Calendar days={s.days} sex={track.sex ? s.sex : []} p={p} showPhases={showPhases} onPick={(d) => setSheet({ date: d })} />
+        <Calendar days={s.days} sex={track.sex ? s.sex : []} p={p} showPhases={showPhases} onPick={(d) => setSheet({ date: d })}
+          outlook={p.status === 'ok' ? o : undefined} onFuture={p.status === 'ok' ? (d) => setFcDay(d) : undefined} />
       )}
       {tab === 'insights' && (
         <Insights p={p} snapshots={s.predictions} days={s.days} doses={s.doses} products={products}
           sex={track.sex ? s.sex : []} notes={notes} onOpenNote={(n) => setOpenNote(n)}
-          top={p.status === 'ok' && (
+          ahead={p.status === 'ok' ? (
             <>
-              {usableCycles >= 2 && (track.aiTips
-                ? <AiOverview insight={aiOn ? analysis : undefined} fallback={templateAnalysis(facts)} aiOn={aiOn} busy={aiBusy} error={aiError}
-                    onRefresh={runAnalysis} onShowSent={() => setShowSent(true)} />
-                : null)}
-              <NextPeriods p={p} today={now} showPhases={showPhases} />
+              {track.aiTips && <BriefCard insight={aiOn ? brief : undefined} fallback={templateBrief(facts)} aiOn={aiOn}
+                onAsk={() => setAsking(true)} onShowSent={() => setShowSent(true)} />}
+              <PeriodTimeline p={p} today={now} showPhases={showPhases} />
               <SymptomChart o={o} showPhases={showPhases} />
-              <Planner o={o} today={now} />
             </>
-          )}
-          bottom={aiOn && p.status === 'ok' ? <AskPeryo onAsk={onAsk} /> : undefined} />
+          ) : undefined} />
       )}
       {tab === 'you' && (
         <You store={store} sync={sync} profile={s.profile} settings={s.settings} products={products}
@@ -238,6 +228,8 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
       {/* Safety layer: over every screen. Urgent first, crisis on top of everything. */}
       {urgent && !checkIn && <UrgentSheet note={urgent} onUnderstood={() => dismiss(urgent)} />}
       {showSent && <SentSheet facts={facts} onClose={() => setShowSent(false)} />}
+      {asking && <AskSheet onAsk={onAsk} onClose={() => setAsking(false)} />}
+      {fcDay && <ForecastDaySheet date={fcDay} o={o.find((d) => d.date === fcDay)} p={p} today={now} onClose={() => setFcDay(null)} />}
       {crisis && <CrisisScreen onClose={() => setCrisis(false)} />}
     </div>
   );

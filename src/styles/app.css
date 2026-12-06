@@ -309,3 +309,76 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-color-scheme: dark) {
   .ochip { background: rgba(255, 138, 208, 0.18); color: var(--fg); }
 }
+
+/* ── Phase 6b: visual-first forecasts ──────────────── */
+.strip-card { gap: 10px; }
+.strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.strip-legend { display: inline-flex; gap: 10px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.strip-legend span, .strip-key span { display: inline-flex; align-items: center; gap: 4px; }
+.strip { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 2px 18px 4px; scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.sd { flex: none; width: 50px; min-height: 92px; border-radius: 18px; border: 2px solid var(--line); background: transparent; color: var(--fg);
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 8px 0 8px; scroll-snap-align: start; position: relative; }
+.sd.now { border-color: var(--ink); }
+.sd.per { background: var(--pink); border-color: var(--pink); color: var(--ink); }
+.sd.fer { background: var(--blue-soft); border-color: var(--blue-soft); color: var(--ink); }
+.sd.egg { box-shadow: inset 0 0 0 2px var(--slate); }
+.sd.now.per, .sd.now.fer { border-color: var(--ink); }
+.sd-wd { font-size: 12px; font-weight: 700; color: inherit; opacity: 0.7; }
+.sd-n { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; }
+.sd-ic { display: flex; gap: 1px; min-height: 14px; color: var(--berry); }
+.sd.per .sd-ic { color: var(--ink); }
+.sd-k { position: absolute; left: 10px; right: 10px; bottom: 6px; height: 4px; border-radius: 2px; }
+.k-easier { background: var(--forest); }
+.k-light { background: var(--berry); }
+.k-mixed, .k-unknown { background: transparent; }
+.strip-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.strip-key .sw { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.strip-key .sw.per { background: var(--pink); }
+.strip-key .sw.fer { background: var(--blue-soft); }
+.strip-key .bar { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+.strip-key .dotk { width: 8px; height: 8px; border-radius: 4px; background: var(--ink); display: inline-block; }
+.legend .bar { width: 14px; height: 4px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+.ai-line { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; font-weight: 600; line-height: 1.35; background: var(--pink-soft); color: var(--ink); border-radius: 16px; padding: 10px 12px; margin: 0; }
+.ai-spark { color: var(--deep-pink); margin-top: 2px; flex: none; }
+.day .fcd { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 14px; height: 3px; border-radius: 2px; }
+.day { position: relative; }
+.seg { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
+.seg button { flex: 1; min-height: 40px; border-radius: 999px; border: 0; background: transparent; font-size: 15px; font-weight: 700; color: var(--muted); }
+.seg button[aria-selected='true'] { background: var(--ink); color: var(--white); }
+.brief { background: var(--ink); color: var(--white); border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.brief-top { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pink); }
+.brief-h { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.1; margin: 0; }
+.brief-t { font-size: 16px; font-weight: 600; line-height: 1.35; margin: 0; opacity: 0.92; }
+.brief-actions { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+.brief .pill-sm { min-height: 38px; padding: 0 14px; font-size: 15px; background: var(--pink); color: var(--ink); border-color: var(--pink); }
+.linkbtn { background: none; border: 0; color: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; opacity: 0.75; padding: 0; }
+.next-big { display: flex; flex-direction: column; gap: 2px; }
+.next-big strong { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; }
+.next-big span { font-size: 15px; font-weight: 600; color: var(--muted); }
+.tagc { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 700; background: var(--surface); color: var(--fg); }
+.tagc.per { background: var(--pink); color: var(--ink); }
+.tagc.fer { background: var(--blue-soft); color: var(--ink); }
+.tagc.egg { background: var(--slate); color: var(--ink); }
+.tagc.k-easier { background: var(--forest); color: var(--white); }
+.tagc.k-light { background: var(--berry); color: var(--white); }
+.bars { display: flex; flex-direction: column; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 10px; align-items: center; }
+.bar-l { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.bar-l .gi { color: var(--berry); }
+.bar-t { height: 10px; background: var(--surface); border-radius: 5px; overflow: hidden; }
+.bar-t i { display: block; height: 100%; background: var(--berry); border-radius: 5px; }
+.bar-v { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.qchip { border: 2px solid var(--card-border); background: transparent; color: var(--fg); border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 700; text-align: left; }
+.qchip[disabled] { opacity: 0.5; }
+.answer { background: var(--surface); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.dots { display: inline-flex; gap: 5px; padding: 6px 0; }
+.dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--deep-pink); animation: blink 1s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: 0.15s; } .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+@media (prefers-color-scheme: dark) {
+  .brief { background: #2a2826; }
+  .ai-line { background: rgba(255, 138, 208, 0.16); color: var(--fg); }
+  .sd.per, .sd.fer { color: var(--ink); }
+}

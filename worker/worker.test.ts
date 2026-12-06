@@ -105,7 +105,7 @@ describe('AI proxy', () => {
     };
     return { env, calls };
   };
-  const body = { kind: 'analysis', system: 'sys', user: 'facts', schema: { type: 'object' } };
+  const body = { kind: 'brief', system: 'sys', user: 'facts', schema: { type: 'object' } };
 
   it('only works for an existing vault with the right token', async () => {
     const { env } = withAI({ response: '{"ok":true}' });
@@ -114,7 +114,7 @@ describe('AI proxy', () => {
     await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
     const ok = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env);
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ text: '{"ok":true}', model: '@cf/openai/gpt-oss-120b' });
+    expect(await ok.json()).toEqual({ text: '{"ok":true}', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' });
   });
 
   it('sends the schema, and retries without it if the model refuses', async () => {

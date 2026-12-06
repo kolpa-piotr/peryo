@@ -12,13 +12,14 @@ import { t } from '../strings';
 import { PainRelief } from './PainRelief';
 import { IconChevron } from './icons';
 
-export function Insights({ p, snapshots, days, doses, products, sex, notes, onOpenNote, top, bottom }: {
+export function Insights({ p, snapshots, days, doses, products, sex, notes, onOpenNote, ahead }: {
   p: Prediction; snapshots: PredictionSnapshot[]; days: Map<ISODate, DayLog>; doses: Dose[]; products: Product[];
   sex: SexLog[]; notes: HealthNote[]; onOpenNote: (n: HealthNote) => void;
-  /** phase 6: AI overview + forecasts above, Ask Peryo below */
-  top?: ComponentChildren; bottom?: ComponentChildren;
+  /** phase 6: the "Ahead" tab (brief + forecasts) */
+  ahead?: ComponentChildren;
 }) {
   const [sub, setSub] = useState<'pain' | null>(null);
+  const [tab, setTab] = useState<'ahead' | 'body' | 'history'>(ahead ? 'ahead' : 'body');
   if (sub === 'pain') return <PainRelief p={p} days={days} doses={doses} products={products} onBack={() => setSub(null)} />;
   const cycles = p.cycles.slice(-12);
   const usable = cycles.filter((c) => !c.missedLogSuspect).length;
@@ -39,8 +40,39 @@ export function Insights({ p, snapshots, days, doses, products, sex, notes, onOp
     <main class="screen" aria-label={t.insights.title}>
       <h1 class="title" style={{ marginTop: '8px' }}>{t.insights.title}</h1>
 
-      {top}
+      <div class="seg" role="tablist" aria-label={t.insights.title}>
+        {ahead && <button role="tab" aria-selected={tab === 'ahead'} onClick={() => setTab('ahead')}>{t.insights.tabs.ahead}</button>}
+        <button role="tab" aria-selected={tab === 'body'} onClick={() => setTab('body')}>{t.insights.tabs.body}</button>
+        <button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>{t.insights.tabs.history}</button>
+      </div>
 
+      {tab === 'ahead' && ahead}
+
+      {tab === 'body' && (
+        <>
+      <Patterns p={p} days={days} />
+      <PhaseChart p={p} days={days} sex={sex} />
+
+      <section class="card">
+        <h2 class="h2">{t.health.sectionTitle}</h2>
+        {notes.length === 0
+          ? <p class="small">{t.health.none}</p>
+          : notes.map((n) => <HealthNoteCard key={n.id} note={n} onOpen={() => onOpenNote(n)} />)}
+      </section>
+
+      <button class="tile tile-slate" style={{ minHeight: '96px', flexDirection: 'row', alignItems: 'center' }} onClick={() => setSub('pain')}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <span class="tile-title">{t.painRelief.title}</span>
+          <span style={{ fontSize: '15px', fontWeight: 600 }}>{t.painRelief.tileSub}</span>
+        </span>
+        <IconChevron />
+      </button>
+
+        </>
+      )}
+
+      {tab === 'history' && (
+        <>
       <section class="card">
         <h2 class="h2">{t.insights.cycleLengths}</h2>
         {cycles.length === 0 ? (
@@ -72,24 +104,6 @@ export function Insights({ p, snapshots, days, doses, products, sex, notes, onOp
         )}
       </section>
 
-      <Patterns p={p} days={days} />
-      <PhaseChart p={p} days={days} sex={sex} />
-
-      <section class="card">
-        <h2 class="h2">{t.health.sectionTitle}</h2>
-        {notes.length === 0
-          ? <p class="small">{t.health.none}</p>
-          : notes.map((n) => <HealthNoteCard key={n.id} note={n} onOpen={() => onOpenNote(n)} />)}
-      </section>
-
-      <button class="tile tile-slate" style={{ minHeight: '96px', flexDirection: 'row', alignItems: 'center' }} onClick={() => setSub('pain')}>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          <span class="tile-title">{t.painRelief.title}</span>
-          <span style={{ fontSize: '15px', fontWeight: 600 }}>{t.painRelief.tileSub}</span>
-        </span>
-        <IconChevron />
-      </button>
-
       <section class="card-soft">
         <h2 class="h2">{t.insights.stats}</h2>
         <div class="list-row"><span>{t.insights.avgCycle}</span><strong>{p.status === 'ok' ? `${Math.round(p.cycleLength)} days` : '–'}</strong></div>
@@ -99,9 +113,9 @@ export function Insights({ p, snapshots, days, doses, products, sex, notes, onOp
         {p.lastStart && <p class="disclaimer">Current cycle started {fmtShort(p.lastStart)}.</p>}
       </section>
 
-      {bottom}
-
-      <p class="small">{usable < 2 ? t.insights.needMore(2 - usable) : t.insights.aiSoon}</p>
+          {usable < 2 && <p class="small">{t.insights.needMore(2 - usable)}</p>}
+        </>
+      )}
     </main>
   );
 }

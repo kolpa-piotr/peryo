@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { addDays, addMonths, daysInMonth, fmtMonth, startOfMonth, today as todayISO, weekdayMon, WEEKDAY_LABELS, type ISODate } from '../lib/dates';
 import type { DayLog, SexLog } from '../data/types';
 import type { Prediction } from '../engine/predict';
-import { forecastCycles } from '../engine/forecast';
+import { classify, forecastCycles, type OutlookDay } from '../engine/forecast';
 import { t } from '../strings';
 import { IconChevron } from './icons';
 
@@ -12,9 +12,13 @@ interface Props {
   p: Prediction;
   showPhases: boolean;
   onPick: (date: ISODate) => void;
+  /** phase 6: forecast per future day (dots) and a tap opens the forecast sheet */
+  outlook?: OutlookDay[];
+  onFuture?: (date: ISODate) => void;
 }
 
-export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
+export function Calendar({ days, sex, p, showPhases, onPick, outlook, onFuture }: Props) {
+  const fcKind = new Map((outlook ?? []).map((d) => [d.date, classify(d).kind]));
   const now = todayISO();
   const sexDays = new Set(sex.filter((x) => x.kind !== 'none').map((x) => x.date));
   const [month, setMonth] = useState(startOfMonth(now));
@@ -69,17 +73,21 @@ export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
           if (sexDays.has(d)) desc.push(t.day.sexEntry);
           if (d === now) cls.push('today');
           if (d > now) cls.push('future');
+          const fk = fcKind.get(d);
+          if (d > now && fk === 'light') desc.push(t.forecast.kinds.light);
+          if (d > now && onFuture) desc.push(t.calendar.tapForecast);
           return (
             <button
               key={d}
               class={cls.join(' ')}
-              onClick={() => d <= now && onPick(d)}
-              aria-disabled={d > now}
+              onClick={() => (d <= now ? onPick(d) : onFuture?.(d))}
+              aria-disabled={d > now && !onFuture}
               aria-label={`${Number(d.slice(8))} ${fmtMonth(d)}${desc.length ? ', ' + desc.join(', ') : ''}`}
             >
               {Number(d.slice(8))}
               {sexDays.has(d) && <span class="mini" aria-hidden="true" />}
               {log?.checkInDone && <span class="ckd" aria-hidden="true" />}
+              {d > now && fcKind.get(d) === 'light' && <span class="fcd k-light" aria-hidden="true" />}
             </button>
           );
         })}
@@ -92,6 +100,7 @@ export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
         {showPhases && <span><i class="sw" style={{ background: 'var(--blue-soft)' }} />{t.calendar.legendFertile}</span>}
         {showPhases && <span><i class="sw" style={{ boxShadow: 'inset 0 0 0 2px var(--slate)' }} />{t.calendar.legendEgg}</span>}
         <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--forest)' }} />{t.day.checkInDone}</span>
+        {outlook?.some((d) => classify(d).kind === 'light') && <span><i class="bar k-light" />{t.forecast.kinds.light}</span>}
         {sex.length > 0 && <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--deep-pink)' }} />{t.day.sexEntry}</span>}
       </div>
       {month !== startOfMonth(now) && (

@@ -13,7 +13,8 @@ enabled = false
 ALLOWED_ORIGIN = "https://kolpa-piotr.github.io"
 MAX_VAULTS = "2"
 # Phase 6 AI: Workers AI, Cloudflare-hosted model only (zero data retention, no training)
-AI_MODEL = "@cf/openai/gpt-oss-120b"
+# fast model with official JSON mode; replies are one or two sentences
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 AI_DAILY_LIMIT = "20"
 AI_MONTHLY_LIMIT = "300"
 

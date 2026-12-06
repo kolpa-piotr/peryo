@@ -106,6 +106,8 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
         </>
       )}
 
+      {p.status === 'ok' && outlook}
+
       {(track.checkIn || track.painkillers) && (
         <div class="grid2">
           {track.checkIn && (
@@ -129,8 +131,6 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
           )}
         </div>
       )}
-
-      {p.status === 'ok' && outlook}
 
       <p class="disclaimer">{t.disclaimer}</p>
     </main>

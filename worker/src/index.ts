@@ -41,9 +41,9 @@ export interface Env {
 }
 
 const AI_KINDS: Record<string, { maxTokens: number }> = {
-  analysis: { maxTokens: 4000 },
-  tip: { maxTokens: 1200 },
-  ask: { maxTokens: 1800 },
+  brief: { maxTokens: 300 },
+  tip: { maxTokens: 200 },
+  ask: { maxTokens: 400 },
 };
 const AI_MAX_BYTES = 400 * 1024;
 
@@ -162,7 +162,7 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     await env.VAULT.put(dayKey, String(dayCount + 1), { expirationTtl: 2 * 24 * 3600 });
     await env.VAULT.put(monthKey, String(monthCount + 1), { expirationTtl: 40 * 24 * 3600 });
 
-    const model = env.AI_MODEL ?? '@cf/openai/gpt-oss-120b';
+    const model = env.AI_MODEL ?? '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
     if (!model.startsWith('@cf/')) return json({ error: 'model' }, 500, h); // Cloudflare-hosted models only
     const messages = [{ role: 'system', content: body.system }, { role: 'user', content: body.user }];
     let out = '';

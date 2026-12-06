@@ -6,11 +6,11 @@
  */
 import { deriveSyncIdentity } from '../data/crypto';
 import { WORKER_URL } from '../data/sync';
-import type { AnalysisBody, Insight, TipBody } from '../data/types';
+import type { BriefBody, Insight, TipBody } from '../data/types';
 import type { Fact } from './facts';
 import { SCHEMAS, SYSTEM, userMessage, type AiKind } from './prompt';
-import { ASK_FALLBACK, templateAnalysis, templateTip } from './templates';
-import { checkAnalysis, checkAsk, checkTip, parseJson, type AskBody, type Checked } from './validate';
+import { ASK_FALLBACK, templateBrief, templateTip } from './templates';
+import { checkBrief, checkAsk, checkTip, parseJson, type AskBody, type Checked } from './validate';
 
 export type AiErrorCode = 'offline' | 'not_paired' | 'limit' | 'unavailable' | 'failed';
 export class AiError extends Error { constructor(public code: AiErrorCode) { super(code); } }
@@ -57,12 +57,12 @@ async function ask<T>(call: Caller, kind: AiKind, facts: Fact[], check: (o: unkn
 
 export interface Made<T> { insight: Insight & { body: T }; error?: AiErrorCode }
 
-export async function makeAnalysis(call: Caller | null, facts: Fact[], key: string, now = Date.now()): Promise<Made<AnalysisBody>> {
-  const r = call ? await ask(call, 'analysis', facts, (o) => checkAnalysis(o, facts)) : { error: undefined as AiErrorCode | undefined };
+export async function makeBrief(call: Caller | null, facts: Fact[], key: string, now = Date.now()): Promise<Made<BriefBody>> {
+  const r = call ? await ask(call, 'brief', facts, (o) => checkBrief(o, facts)) : { error: undefined as AiErrorCode | undefined };
   const ai = 'value' in r && r.value;
   return {
-    insight: { key, kind: 'analysis', createdAt: now, source: ai ? 'ai' : 'template', model: ai ? (r as { model?: string }).model : undefined,
-      body: ai ? (r as { value: AnalysisBody }).value : templateAnalysis(facts) },
+    insight: { key, kind: 'brief', createdAt: now, source: ai ? 'ai' : 'template', model: ai ? (r as { model?: string }).model : undefined,
+      body: ai ? (r as { value: BriefBody }).value : templateBrief(facts) },
     error: r.error,
   };
 }

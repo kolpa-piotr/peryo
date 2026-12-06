@@ -84,6 +84,11 @@ export interface OutlookDay {
   cycleDay: number;
   daysToNext: number;
   phase?: 'period' | 'before' | 'egg' | 'after';
+  /** estimated period day (also when phases are hidden) */
+  isPeriod: boolean;
+  /** estimated fertile day / egg release (never shown on hormonal contraception) */
+  fertile: boolean;
+  egg: boolean;
   chances: Chance[]; // every symptom with enough data, highest first
   coverage: number; // past cycles with a log on the matching day
 }
@@ -97,7 +102,15 @@ function alignedDay(c: Cycle, cycleDay: number, daysToNext: number): ISODate | u
 
 export function outlook(p: Prediction, days: Map<ISODate, DayLog>, today: ISODate, horizon = 30): OutlookDay[] {
   if (p.status !== 'ok' || !p.lastStart) return [];
-  const fc = forecastCycles(p, today, 4);
+  const fc = forecastCycles(p, today, Math.max(4, Math.ceil(horizon / Math.max(p.cycleLength, 10)) + 2));
+  const fertileDays = new Set<ISODate>();
+  const eggDays = new Set<ISODate>();
+  const addRange = (a?: ISODate, b?: ISODate) => { if (a && b) for (let d = a; d <= b; d = addDays(d, 1)) fertileDays.add(d); };
+  if (!p.hideFertility) {
+    addRange(p.fertileStart, p.fertileEnd);
+    if (p.eggRelease) eggDays.add(p.eggRelease);
+    for (const f of fc) { addRange(f.fertileStart, f.fertileEnd); if (f.eggRelease) eggDays.add(f.eggRelease); }
+  }
   const past = p.cycles.filter((c) => !c.missedLogSuspect).slice(-6);
   const L = lutealLength(p.cycleLength);
   const starts = [p.lastStart, ...fc.map((f) => f.start)];
@@ -128,7 +141,8 @@ export function outlook(p: Prediction, days: Map<ISODate, DayLog>, today: ISODat
       }
       chances.sort((a, b) => b.p - a.p);
     }
-    out.push({ date, cycleDay, daysToNext, phase, chances, coverage: matched.length });
+    const isPeriod = cycleDay <= p.periodLength;
+    out.push({ date, cycleDay, daysToNext, phase, isPeriod, fertile: fertileDays.has(date), egg: eggDays.has(date), chances, coverage: matched.length });
   }
   return out;
 }

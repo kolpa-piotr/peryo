@@ -55,23 +55,18 @@ export const DEFAULT_AI_SHARING: AiSharing = { profile: true, sex: true, notes: 
 
 /* ── AI insights (phase 6) ── */
 export interface AiItem { text: string; facts: string[] }
-export interface AnalysisBody {
-  headline: string;
-  summary: string;
-  points: AiItem[];
-  forecast: string;
-  tryThis: AiItem[];
-}
+/** One short headline + one sentence. The visuals carry the rest. */
+export interface BriefBody { headline: string; text: string; facts: string[] }
 export interface TipBody { text: string; facts: string[] }
 export interface Insight {
-  /** 'analysis:<cycle start>' or 'tip:<monday of the week>' */
+  /** 'brief:<cycle start>:<monday>' or 'tip:<monday of the week>' */
   key: string;
-  kind: 'analysis' | 'tip';
+  kind: 'brief' | 'tip';
   createdAt: number;
   /** 'ai' = written by the model and passed the checks; 'template' = the fixed fallback */
   source: 'ai' | 'template';
   model?: string;
-  body: AnalysisBody | TipBody;
+  body: BriefBody | TipBody;
 }
 
 /* ── Check-in vocabularies (keys map to Apple HealthKit where one exists; see HEALTHKIT below) ── */

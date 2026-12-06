@@ -2,7 +2,7 @@
  * The guardrail: an AI answer is shown only if it passes every check. Otherwise the app retries once with the
  * problems listed, then falls back to fixed text built from the same facts.
  */
-import type { AiItem, AnalysisBody, TipBody } from '../data/types';
+import type { AiItem, BriefBody, TipBody } from '../data/types';
 import type { Fact } from './facts';
 
 export interface AskBody { answer: string; facts: string[]; outOfScope: boolean }
@@ -41,7 +41,7 @@ export const BANNED: { re: RegExp; why: string }[] = [
   { re: /\b(19|20)\d\d-\d\d-\d\d\b|\b(january|february|march|april|june|july|august|september|october|november|december)\b/i, why: 'mentioned a calendar date' },
 ];
 
-const LIMITS = { headline: 90, summary: 520, point: 260, forecast: 480, tryThis: 200, tip: 260, answer: 800, points: 4, tryThese: 3 };
+const LIMITS = { headline: 60, text: 170, tip: 150, answer: 320 };
 
 interface Ctx { facts: Map<string, Fact>; allNums: Set<number>; extraNums: Set<number>; problems: string[] }
 
@@ -79,18 +79,13 @@ function checkItems(c: Ctx, field: string, arr: unknown, maxItems: number, maxLe
   });
 }
 
-export function checkAnalysis(obj: unknown, facts: Fact[]): Checked<AnalysisBody> {
-  const c = ctxFor(facts);
-  const o = (obj ?? {}) as Record<string, unknown>;
+export function checkBrief(obj: unknown, facts: Fact[]): Checked<BriefBody> {
   if (!obj || typeof obj !== 'object') return { ok: false, problems: ['the reply was not JSON'] };
-  const value: AnalysisBody = {
-    headline: checkText(c, 'headline', o.headline, LIMITS.headline),
-    summary: checkText(c, 'summary', o.summary, LIMITS.summary),
-    points: checkItems(c, 'point', o.points, LIMITS.points, LIMITS.point, true),
-    forecast: checkText(c, 'forecast', o.forecast, LIMITS.forecast),
-    tryThis: checkItems(c, 'suggestion', o.tryThis, LIMITS.tryThese, LIMITS.tryThis, false),
-  };
-  return { ok: !c.problems.length, value: c.problems.length ? undefined : value, problems: c.problems };
+  const c = ctxFor(facts);
+  const o = obj as Record<string, unknown>;
+  const [it] = checkItems(c, 'text', [{ text: o.text, facts: o.facts }], 1, LIMITS.text, true);
+  const headline = checkText(c, 'headline', o.headline, LIMITS.headline, it?.facts.length ? it.facts : undefined);
+  return { ok: !c.problems.length, value: c.problems.length ? undefined : { headline, text: it.text, facts: it.facts }, problems: c.problems };
 }
 
 export function checkTip(obj: unknown, facts: Fact[]): Checked<TipBody> {

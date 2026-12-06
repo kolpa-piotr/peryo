@@ -5,8 +5,8 @@ import { build } from '../engine/testkit';
 import { CATALOG } from '../data/products';
 import { DEFAULT_AI_SHARING, type Dose, type SexLog } from '../data/types';
 import { buildFacts, type FactInput } from './facts';
-import { checkAnalysis, checkAsk, checkTip, numbersIn, parseJson } from './validate';
-import { AiError, askPeryo, makeAnalysis, makeTip, type Caller } from './client';
+import { checkBrief, checkAsk, checkTip, numbersIn, parseJson } from './validate';
+import { AiError, askPeryo, makeBrief, makeTip, type Caller } from './client';
 import { userMessage } from './prompt';
 
 function history() {
@@ -57,19 +57,16 @@ describe('validator', () => {
     { id: 'F1', text: 'Most likely cycle length: 28 days, from 5 logged cycles.' },
     { id: 'F2', text: 'Pattern: low mood shows up in the days before your period in 4 of 5 recent cycles.' },
   ];
-  const good = {
-    headline: 'A steady 28-day rhythm', summary: 'Your cycles usually run about 28 days.',
-    points: [{ text: 'Low mood often shows up before your period — 4 of 5 cycles.', facts: ['F2'] }],
-    forecast: 'The days before your next period are usually the tougher ones.', tryThis: [{ text: 'Plan quieter evenings in the days before your period.', facts: ['F2'] }],
-  };
+  const good = { headline: 'Tougher days before your period', text: 'Low mood often shows up before your period — 4 of 5 cycles.', facts: ['F2'] };
 
-  it('accepts a clean answer', () => expect(checkAnalysis(good, facts).ok).toBe(true));
+  it('accepts a clean answer', () => expect(checkBrief(good, facts).ok).toBe(true));
 
   it('rejects invented numbers, uncited numbers and unknown fact ids', () => {
-    expect(checkAnalysis({ ...good, summary: 'Your cycles run about 30 days.' }, facts).problems.join()).toMatch(/number 30/);
-    expect(checkAnalysis({ ...good, points: [{ text: 'In 4 of 5 cycles.', facts: ['F1'] }] }, facts).problems.join()).toMatch(/number 4/);
-    expect(checkAnalysis({ ...good, points: [{ text: 'Low mood.', facts: ['F9'] }] }, facts).problems.join()).toMatch(/unknown facts F9/);
-    expect(checkAnalysis({ ...good, summary: 'Three of your cycles were long.' }, facts).ok).toBe(false);
+    expect(checkBrief({ ...good, text: 'Your cycles run about 30 days.' }, facts).problems.join()).toMatch(/number 30/);
+    expect(checkBrief({ ...good, text: 'In 4 of 5 cycles.', facts: ['F1'] }, facts).problems.join()).toMatch(/number 4/);
+    expect(checkBrief({ ...good, facts: ['F9'] }, facts).problems.join()).toMatch(/unknown facts F9/);
+    expect(checkBrief({ ...good, text: 'Three of your cycles were long.' }, facts).ok).toBe(false);
+    expect(checkBrief({ ...good, text: 'x'.repeat(200) }, facts).problems.join()).toMatch(/longer than/);
   });
 
   it.each([
@@ -81,7 +78,7 @@ describe('validator', () => {
     ['Your period will definitely come on time.', 'certain'],
     ['Expect it around 4 March.', 'date'],
   ])('blocks: %s', (text, why) => {
-    expect(checkAnalysis({ ...good, summary: text }, facts).problems.join(' ')).toMatch(new RegExp(why === 'certain' ? 'certain' : why));
+    expect(checkBrief({ ...good, text }, facts).problems.join(' ')).toMatch(new RegExp(why === 'certain' ? 'certain' : why));
   });
 
   it('tip and ask', () => {
@@ -116,10 +113,11 @@ describe('client flow', () => {
     expect(r.insight.source).toBe('template');
     expect((r.insight.body as { text: string }).text).toMatch(/usually tougher/);
     const off: Caller = async () => { throw new AiError('offline'); };
-    const a = await makeAnalysis(off, facts, 'analysis:x');
+    const a = await makeBrief(off, facts, 'brief:x');
     expect(a.error).toBe('offline');
     expect(a.insight.source).toBe('template');
-    expect(a.insight.body.forecast).toMatch(/usually tougher/);
+    expect(a.insight.body.headline).toBe('A tougher stretch is coming');
+    expect(a.insight.body.text).toMatch(/usually tougher/);
   });
 
   it('Ask Peryo sends her question and falls back politely', async () => {
