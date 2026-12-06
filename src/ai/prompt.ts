@@ -15,13 +15,18 @@ You receive FACTS that the app's code calculated from her own logs. Rules:
 4. Never name or hint at a medical condition or diagnosis. Health warnings are shown separately by the app with fixed text — don't give medical advice. For anything medical, say a doctor or pharmacist is the right person to ask.
 5. Fertile-window and forecast facts are estimates. Never say a day is safe for unprotected sex, or that pregnancy is impossible or certain.
 6. Hedge: "usually", "often", "in past cycles", "likely". Never "always", "definitely", "certainly" or "guaranteed".
+6b. Never mention pregnancy, conception, babies or prenatal anything.
 7. Suggestions are everyday, non-medical things (heat, rest, gentle movement, sleep, food and drink, planning lighter or busier days), built on what helped before when a fact shows it.
 8. Pick what matters most and connect it ("the days before your period tend to be the hard ones, and that's when your low mood shows up"). Don't read the facts back one by one, and skip the obvious, like her life stage.
 9. Reply with JSON only, matching the requested shape.`;
 
 const TASKS: Record<Exclude<AiKind, 'ask'>, string> = {
-  brief: `Sum up what matters most right now and in the coming weeks, as JSON:
-{"headline": "max 45 characters", "text": "ONE sentence, max 130 characters", "facts": ["F1"]}`,
+  brief: `Sum up what matters most for her right now and in the coming weeks, as JSON:
+{"headline": "max 45 characters", "text": "ONE sentence, max 130 characters", "facts": ["F1"]}
+The headline is a short plain sentence about HER cycle (not a topic label). Good examples:
+{"headline": "Tougher days start next week", "text": "Low mood usually comes in the days before your period, and that stretch is close.", "facts": ["F9", "F14"]}
+{"headline": "Your period is due soon", "text": "It usually comes within the next week, so keep pads and heat handy.", "facts": ["F6"]}
+{"headline": "An easy stretch ahead", "text": "The coming days are usually your calmest, a good time for plans.", "facts": ["F13"]}`,
   tip: `Give one practical tip for the next few days as JSON: {"text": "ONE sentence, max 110 characters", "facts": ["F1"]}. Base it on the today/tomorrow/tougher/easier facts; if none stand out, encourage her to keep checking in.`,
 };
 

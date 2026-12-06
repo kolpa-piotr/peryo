@@ -77,6 +77,7 @@ describe('validator', () => {
     ['Days after the fertile window are safe days.', 'contraception'],
     ['Your period will definitely come on time.', 'certain'],
     ['Expect it around 4 March.', 'date'],
+    ['Prenatal care matters now.', 'pregnancy'],
   ])('blocks: %s', (text, why) => {
     expect(checkBrief({ ...good, text }, facts).problems.join(' ')).toMatch(new RegExp(why === 'certain' ? 'certain' : why));
   });
