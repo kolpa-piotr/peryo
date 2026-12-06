@@ -343,9 +343,9 @@ h1, h2, h3, p { margin: 0; }
 .ai-spark { color: var(--deep-pink); margin-top: 2px; flex: none; }
 .day .fcd { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 14px; height: 3px; border-radius: 2px; }
 .day { position: relative; }
-.seg { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
-.seg button { flex: 1; min-height: 40px; border-radius: 999px; border: 0; background: transparent; font-size: 15px; font-weight: 700; color: var(--muted); }
-.seg button[aria-selected='true'] { background: var(--ink); color: var(--white); }
+.itabs { display: flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
+.itabs button { flex: 1; min-height: 40px; border-radius: 999px; border: 0; background: transparent; font-size: 15px; font-weight: 700; color: var(--muted); }
+.itabs button[aria-selected='true'] { background: var(--ink); color: var(--white); }
 .brief { background: var(--ink); color: var(--white); border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
 .brief-top { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pink); }
 .brief-h { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.1; margin: 0; }

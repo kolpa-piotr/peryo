@@ -40,7 +40,7 @@ export function Insights({ p, snapshots, days, doses, products, sex, notes, onOp
     <main class="screen" aria-label={t.insights.title}>
       <h1 class="title" style={{ marginTop: '8px' }}>{t.insights.title}</h1>
 
-      <div class="seg" role="tablist" aria-label={t.insights.title}>
+      <div class="itabs" role="tablist" aria-label={t.insights.title}>
         {ahead && <button role="tab" aria-selected={tab === 'ahead'} onClick={() => setTab('ahead')}>{t.insights.tabs.ahead}</button>}
         <button role="tab" aria-selected={tab === 'body'} onClick={() => setTab('body')}>{t.insights.tabs.body}</button>
         <button role="tab" aria-selected={tab === 'history'} onClick={() => setTab('history')}>{t.insights.tabs.history}</button>
