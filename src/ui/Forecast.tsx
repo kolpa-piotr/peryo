@@ -109,7 +109,7 @@ export function ForecastDaySheet({ date, o, p, today, onClose }: { date: ISODate
         </div>
         {o && o.coverage >= 2 ? (
           bars.length ? (
-            <div class="bars">
+            <div class="fbars">
               {bars.map((c) => (
                 <div key={c.symptom} class="bar-row">
                   <span class="bar-l"><GroupIcon g={GROUP_OF[c.symptom]} size={14} />{t.forecast.symptoms[c.symptom]}</span>

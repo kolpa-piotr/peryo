@@ -362,7 +362,7 @@ h1, h2, h3, p { margin: 0; }
 .tagc.egg { background: var(--slate); color: var(--ink); }
 .tagc.k-easier { background: var(--forest); color: var(--white); }
 .tagc.k-light { background: var(--berry); color: var(--white); }
-.bars { display: flex; flex-direction: column; gap: 10px; }
+.fbars { display: flex; flex-direction: column; gap: 10px; }
 .bar-row { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 10px; align-items: center; }
 .bar-l { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
 .bar-l .gi { color: var(--berry); }
