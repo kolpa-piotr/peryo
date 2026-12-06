@@ -45,9 +45,9 @@ function setup(opts: { family?: string; inWidget?: boolean; blob?: WidgetBlob | 
   g.Request = class { url: string; response: any = {}; timeoutInterval = 0; constructor(u: string) { this.url = u; }
     async loadJSON() { if (opts.online === false) throw new Error('offline'); this.response = { statusCode: sealed ? 200 : 404 }; return sealed ? { blob: sealed } : { error: 'not_found' }; } };
   g.ListWidget = function () { widget = node('widget'); return widget; };
-  g.Color = class { static dynamic() { return {}; } static white() { return {}; } };
+  g.Color = class { constructor(public hex = '', public a = 1) {} static dynamic(l: unknown) { return l; } static white() { return { hex: '#FFFFFF', a: 1 }; } };
   g.Font = new Proxy({}, { get: () => () => ({}) });
-  g.Size = class {}; g.Point = class {};
+  g.Size = class { constructor(public w = 0, public h = 0) {} }; g.Point = class {};
   g.Path = class { move() {} addLine() {} };
   g.DrawContext = class { addPath() {} strokePath() {} setLineWidth() {} setStrokeColor() {} getImage() { return {}; } };
   g.Script = { setWidget: (w: N) => { widget = w; }, complete: () => {} };
@@ -76,14 +76,23 @@ describe('Scriptable widget (mocked)', () => {
     await run();
     const all = texts(env.widget()).join(' | ');
     expect(all).toMatch(family === 'accessoryCircular' ? /21/ : /Day 21/);
-    if (family !== 'accessoryCircular') expect(all).toMatch(/in 8 days/);
+    if (family !== 'accessoryCircular') expect(all).toMatch(/~8 days/);
     expect(all).not.toMatch(/period|ovulat|pregnan|fertile|sex|pain/i);
   });
 
-  it('medium shows the check-in state', async () => {
-    const env = setup({ family: 'medium', blob: blob({ checkIns: [today] }) });
+  it('medium draws one bar per cycle day: 5 dark bleeding days, today taller', async () => {
+    const env = setup({ family: 'medium', blob: blob() });
     await run();
-    expect(texts(env.widget()).join(' ')).toMatch(/Checked in today/);
+    const stacks: any[] = [];
+    const walk = (n: any) => { if (n.kind === 'stack') stacks.push(n); n.children.forEach(walk); };
+    walk(env.widget());
+    const row = stacks.find((s) => s.children.length === 28);
+    expect(row).toBeDefined();
+    const dark = row.children.filter((b: any) => b.backgroundColor.hex === '#1B1A19');
+    expect(dark.length).toBe(6); // days 1–5 + today (day 21)
+    const tallest = Math.max(...row.children.map((b: any) => b.size.h));
+    expect(row.children.findIndex((b: any) => b.size.h === tallest)).toBe(20);
+    expect(env.widget().backgroundColor.hex).toBe('#FF8AD0');
   });
 
   it('schedules neutral reminders for the coming week', async () => {

@@ -7,7 +7,7 @@
  * - Draws home-screen and lock-screen widgets with neutral words only.
  * - Schedules the next 7 days of local reminders (neutral text, never medication).
  */
-import { inWords, localISO, openWidget, parseWidgetCode, plan, view, widgetId, type WidgetBlob, type WidgetView } from '../src/widget/shared';
+import { inWords, shortWords, localISO, openWidget, parseWidgetCode, plan, view, widgetId, type WidgetBlob, type WidgetView } from '../src/widget/shared';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare const config: any, args: any, Keychain: any, Request: any, ListWidget: any, Color: any, Font: any, Script: any,
@@ -17,13 +17,12 @@ const KEY = 'peryo.code';
 const NEWS = 'peryo.news';
 const CACHE = 'peryo-widget-cache.txt';
 
+// Pink cards with ink type, in light and dark mode alike (design v3.1 pink + ink)
 const PINK = new Color('#FF8AD0');
-const DEEP = new Color('#C2257E');
 const INK = new Color('#1B1A19');
-const SAND = new Color('#F1ECE7');
-const MUTED = Color.dynamic(new Color('#5E5853'), new Color('#B9B2AB'));
-const BG = Color.dynamic(SAND, new Color('#1F1D1C'));
-const FG = Color.dynamic(INK, new Color('#F6F2EE'));
+const SOFT = new Color('#1B1A19', 0.62); // secondary text on pink
+const BAR_OFF = new Color('#FFFFFF', 0.55); // the other days
+const WHITE = new Color('#FFFFFF');
 
 async function askForCode(): Promise<string | null> {
   const a = new Alert();
@@ -109,15 +108,20 @@ function ring(v: WidgetView, size: number, width: number): any {
   return ctx.getImage();
 }
 
-function dots(stack: any, v: WidgetView, size: number) {
-  const row = stack.addStack();
-  row.spacing = 4;
-  for (const d of v.strip) {
-    const dot = row.addStack();
-    dot.size = new Size(size, size);
-    dot.cornerRadius = size / 2;
-    dot.backgroundColor = d.mark ? PINK : Color.dynamic(new Color('#E5DED7'), new Color('#3A3734'));
-    if (d.today) { dot.borderColor = FG; dot.borderWidth = 2; }
+/** One bar per cycle day: bleeding days dark, today a taller dark bar, the rest soft white. */
+function bars(parent: any, v: WidgetView, width: number, height: number) {
+  const n = v.bars.length;
+  if (!n) return;
+  const gap = n > 32 ? 3 : 4;
+  const w = Math.max(3, (width - gap * (n - 1)) / n); // fill the row exactly
+  const row = parent.addStack();
+  row.spacing = gap;
+  row.bottomAlignContent();
+  for (const b of v.bars) {
+    const bar = row.addStack();
+    bar.size = new Size(w, b.today ? height : Math.round(height * 0.72));
+    bar.cornerRadius = w / 2;
+    bar.backgroundColor = b.today || b.period ? INK : BAR_OFF;
   }
 }
 
@@ -128,7 +132,8 @@ function build(v: WidgetView, b: WidgetBlob | null, family: string, hasCode: boo
   const day = v.cycleDay ? `Day ${v.cycleDay}` : 'Peryo';
   const when = v.cycleDay ? inWords(v.daysToNext) : !hasCode ? 'Tap to set up' : b?.paused ? '' : 'Open Peryo';
 
-  if (family === 'accessoryInline') { w.addText(v.cycleDay ? `${day} · ${when}` : 'Peryo'); return w; }
+  // Lock screen: iOS tints these itself
+  if (family === 'accessoryInline') { w.addText(v.cycleDay ? `${day} · ${shortWords(v.daysToNext)}` : 'Peryo'); return w; }
   if (family === 'accessoryCircular') {
     w.addAccessoryWidgetBackground = true;
     if (v.cycleDay) w.backgroundImage = ring(v, 120, 10);
@@ -139,36 +144,58 @@ function build(v: WidgetView, b: WidgetBlob | null, family: string, hasCode: boo
     return w;
   }
   if (family === 'accessoryRectangular') {
-    const t = w.addText(day); t.font = Font.boldRoundedSystemFont(16);
-    const u = w.addText(when); u.font = Font.systemFont(13);
-    if (v.cycleDay) { w.addSpacer(3); dots(w, { ...v, strip: v.strip.slice(0, 10) }, 7); }
+    const top = w.addStack(); top.centerAlignContent();
+    const t = top.addText(day); t.font = Font.heavyRoundedSystemFont(17);
+    top.addSpacer();
+    const u = top.addText(v.cycleDay ? shortWords(v.daysToNext) : when); u.font = Font.semiboldRoundedSystemFont(12);
+    if (v.cycleDay) { w.addSpacer(5); barsTinted(w, v, 150, 16); }
     return w;
   }
 
-  w.backgroundColor = BG;
+  // Home screen: pink card, ink type
+  w.backgroundColor = PINK;
+  w.setPadding(16, 16, 16, 16);
+
+  if (family === 'small') {
+    const dot = w.addStack(); dot.size = new Size(14, 14); dot.cornerRadius = 7; dot.backgroundColor = WHITE;
+    w.addSpacer();
+    const big = w.addText(day);
+    big.font = Font.heavyRoundedSystemFont(34); big.textColor = INK; big.minimumScaleFactor = 0.6; big.lineLimit = 1;
+    if (when) {
+      const sub = w.addText(v.cycleDay ? `next ${when}` : when);
+      sub.font = Font.boldRoundedSystemFont(14); sub.textColor = INK; sub.lineLimit = 1; sub.minimumScaleFactor = 0.8;
+    }
+    if (stale) { const s = w.addText('· offline'); s.font = Font.systemFont(10); s.textColor = SOFT; }
+    return w;
+  }
+
+  // medium (and large): "Day 16 ……… ~14 days", then one bar per cycle day
   const top = w.addStack();
   top.centerAlignContent();
-  const dot = top.addStack(); dot.size = new Size(12, 12); dot.cornerRadius = 6; dot.backgroundColor = PINK;
-  top.addSpacer(6);
-  const brand = top.addText('peryo'); brand.font = Font.boldRoundedSystemFont(13); brand.textColor = MUTED;
-  if (stale) { top.addSpacer(); const s = top.addText('·'); s.textColor = MUTED; }
+  const big = top.addText(day);
+  big.font = Font.heavyRoundedSystemFont(30); big.textColor = INK; big.lineLimit = 1;
+  top.addSpacer();
+  const right = top.addText(v.cycleDay ? shortWords(v.daysToNext) : when);
+  right.font = Font.boldRoundedSystemFont(15); right.textColor = INK;
   w.addSpacer();
-
-  const big = w.addText(day);
-  big.font = Font.heavyRoundedSystemFont(family === 'small' ? 30 : 34);
-  big.textColor = FG; big.minimumScaleFactor = 0.6; big.lineLimit = 1;
-  if (when) {
-    const sub = w.addText(v.cycleDay ? `next ${when}` : when);
-    sub.font = Font.semiboldRoundedSystemFont(14); sub.textColor = v.daysToNext !== undefined && v.daysToNext <= 3 ? DEEP : MUTED;
-  }
-  if (family !== 'small' && v.cycleDay) {
-    w.addSpacer(10);
-    dots(w, v, 12);
-    w.addSpacer(8);
-    const ci = w.addText(v.checkedIn ? '✓ Checked in today' : 'Check in today');
-    ci.font = Font.semiboldRoundedSystemFont(13); ci.textColor = v.checkedIn ? MUTED : DEEP;
-  }
+  if (v.cycleDay) bars(w, v, 290, 34);
   return w;
+}
+
+/** Lock-screen version of the bars: iOS tints them, so contrast comes from opacity only. */
+function barsTinted(parent: any, v: WidgetView, width: number, height: number) {
+  const n = v.bars.length;
+  const gap = 2;
+  const w = Math.max(2, Math.floor((width - gap * (n - 1)) / n));
+  const row = parent.addStack();
+  row.spacing = gap;
+  row.bottomAlignContent();
+  for (const b of v.bars) {
+    const bar = row.addStack();
+    bar.size = new Size(w, b.today ? height : Math.round(height * 0.7));
+    bar.cornerRadius = w / 2;
+    bar.backgroundColor = new Color('#FFFFFF', b.today || b.period ? 1 : 0.35);
+  }
 }
 
 async function main(): Promise<void> {

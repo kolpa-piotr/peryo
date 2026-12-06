@@ -119,13 +119,20 @@ export interface WidgetView {
   /** next 14 days: likely bleeding days marked */
   strip: { date: string; mark: boolean; today: boolean }[];
   progress: number; // 0..1 through the cycle, for the lock-screen ring
+  /** one bar per day of the current cycle: bleeding days dark, today tall */
+  bars: { period: boolean; today: boolean }[];
+}
+
+function barsFor(cycleDay: number, length: number, periodLength: number): WidgetView['bars'] {
+  const n = Math.max(length, cycleDay);
+  return Array.from({ length: n }, (_, i) => ({ period: i < periodLength, today: i + 1 === cycleDay }));
 }
 
 export function view(b: WidgetBlob | null, today: string): WidgetView {
   const strip: WidgetView['strip'] = [];
   if (!b || b.paused || !b.lastStart) {
     for (let i = 0; i < 14; i++) strip.push({ date: plusDays(today, i), mark: false, today: i === 0 });
-    return { ready: !!b, checkedIn: !!b?.checkIns.includes(today), strip, progress: 0 };
+    return { ready: !!b, checkedIn: !!b?.checkIns.includes(today), strip, progress: 0, bars: [] };
   }
   const L = Math.max(10, Math.round(b.cycleLength));
   // If the app hasn't updated for a while, roll the anchor forward by whole predicted cycles
@@ -142,7 +149,8 @@ export function view(b: WidgetBlob | null, today: string): WidgetView {
     const mark = starts.some((s) => dayDiff(s, d) >= 0 && dayDiff(s, d) < b.periodLength) || (dayDiff(start, d) >= 0 && dayDiff(start, d) < b.periodLength);
     strip.push({ date: d, mark, today: i === 0 });
   }
-  return { ready: true, cycleDay, daysToNext, checkedIn: b.checkIns.includes(today), strip, progress: Math.min(1, Math.max(0, (cycleDay - 1) / L)) };
+  return { ready: true, cycleDay, daysToNext, checkedIn: b.checkIns.includes(today), strip, progress: Math.min(1, Math.max(0, (cycleDay - 1) / L)),
+    bars: barsFor(cycleDay, L, b.periodLength) };
 }
 
 /* ── reminders: neutral words only, the next 7 days ── */
@@ -188,5 +196,12 @@ export function inWords(daysToNext: number | undefined): string {
   if (daysToNext === undefined) return '';
   if (daysToNext <= 0) return 'any day';
   if (daysToNext === 1) return 'tomorrow';
-  return `in ${daysToNext} days`;
+  return `in ~${daysToNext} days`;
+}
+/** Short form for the medium widget's corner: "~14 days" */
+export function shortWords(daysToNext: number | undefined): string {
+  if (daysToNext === undefined) return '';
+  if (daysToNext <= 0) return 'any day';
+  if (daysToNext === 1) return 'tomorrow';
+  return `~${daysToNext} days`;
 }

@@ -44,7 +44,10 @@ describe('widget faces', () => {
     const v = view(blob(), '2026-12-06');
     expect(v.cycleDay).toBe(21);
     expect(v.daysToNext).toBe(8);
-    expect(inWords(v.daysToNext)).toBe('in 8 days');
+    expect(inWords(v.daysToNext)).toBe('in ~8 days');
+    expect(v.bars.length).toBe(28);
+    expect(v.bars.filter((b) => b.period).length).toBe(5);
+    expect(v.bars.findIndex((b) => b.today)).toBe(20);
     expect(v.strip.filter((d) => d.mark).map((d) => d.date)).toEqual(['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18']);
   });
 
