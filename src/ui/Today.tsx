@@ -1,16 +1,21 @@
 import { diffDays, fmtDay, fmtRange, fmtShort, today as todayISO } from '../lib/dates';
 import type { Prediction } from '../engine/predict';
+import type { DayLog, Settings } from '../data/types';
 import { t } from '../strings';
 import { IconEgg } from './icons';
 
 interface Props {
   p: Prediction;
+  day: DayLog | undefined;
+  track: Settings['track'];
   onOpenCalendar: () => void;
   onLogDate: (date: string) => void;
-  showPhases: boolean;
+  onMissedNo: (cycleStart: string) => void;
+  onCheckIn: () => void;
 }
 
-export function Today({ p, onOpenCalendar, onLogDate, showPhases }: Props) {
+export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn }: Props) {
+  const showPhases = track.phases;
   const now = todayISO();
   const longDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -43,6 +48,7 @@ export function Today({ p, onOpenCalendar, onLogDate, showPhases }: Props) {
               <p class="small">{t.today.missedSub}</p>
               <div class="row">
                 <button class="pill pill-primary" onClick={() => onLogDate(p.missedLogQuestion!)}>{t.today.missedYes}</button>
+                {p.missedLogCycleStart && <button class="pill" onClick={() => onMissedNo(p.missedLogCycleStart!)}>{t.today.missedNo}</button>}
               </div>
             </div>
           )}
@@ -57,7 +63,8 @@ export function Today({ p, onOpenCalendar, onLogDate, showPhases }: Props) {
                 <p class="title" style={{ marginTop: '2px' }}>{t.phaseTitle[p.phase]}</p>
               </div>
               <PhaseBar p={p} />
-              {p.eggRelease && <EggCard egg={p.eggRelease} sd={Math.min(3, Math.round(p.eggReleaseSd))} now={now} />}
+              {p.eggRelease && <EggCard egg={p.eggRelease} sd={Math.min(3, Math.round(p.eggReleaseSd))} now={now}
+                label={p.fertileLabel ?? 'estimate'} fromTest={!!p.eggFromTest} />}
             </section>
           )}
 
@@ -82,16 +89,24 @@ export function Today({ p, onOpenCalendar, onLogDate, showPhases }: Props) {
         </>
       )}
 
-      <div class="grid2">
-        <div class="tile tile-forest" aria-disabled="true">
-          <span class="tile-title">{t.today.checkIn}</span>
-          <span class="chip chip-soon" style={{ alignSelf: 'flex-start' }}>{t.today.soon}</span>
+      {(track.checkIn || track.painkillers) && (
+        <div class="grid2">
+          {track.checkIn && (
+            <button class="tile tile-forest" onClick={onCheckIn}>
+              <span class="tile-title">{day?.checkInDone ? t.today.checkedIn : t.today.checkIn}</span>
+              <span class="chip" style={{ alignSelf: 'flex-start', background: day?.checkInDone ? 'var(--white)' : 'var(--pink)', color: 'var(--ink)', fontSize: '16px', padding: '8px 16px' }}>
+                {day?.checkInDone ? t.today.edit : t.today.checkInBtn}
+              </span>
+            </button>
+          )}
+          {track.painkillers && (
+            <div class="tile tile-slate" aria-disabled="true">
+              <span style={{ fontSize: '16px', fontWeight: 700 }}>{t.today.painkillers}</span>
+              <span class="chip chip-soon" style={{ alignSelf: 'flex-start' }}>{t.today.soon}</span>
+            </div>
+          )}
         </div>
-        <div class="tile tile-slate" aria-disabled="true">
-          <span style={{ fontSize: '16px', fontWeight: 700 }}>{t.today.painkillers}</span>
-          <span class="chip chip-soon" style={{ alignSelf: 'flex-start' }}>{t.today.soon}</span>
-        </div>
-      </div>
+      )}
 
       <p class="disclaimer">{t.disclaimer}</p>
     </main>
@@ -128,7 +143,7 @@ function PhaseBar({ p }: { p: Prediction }) {
   );
 }
 
-function EggCard({ egg, sd, now }: { egg: string; sd: number; now: string }) {
+function EggCard({ egg, sd, now, label, fromTest }: { egg: string; sd: number; now: string; label: 'estimate' | 'likely' | 'likely_soon'; fromTest: boolean }) {
   const n = diffDays(now, egg);
   let head: string;
   if (n === 0) head = t.today.eggToday;
@@ -142,7 +157,13 @@ function EggCard({ egg, sd, now }: { egg: string; sd: number; now: string }) {
       <IconEgg />
       <div>
         <strong>{head}</strong>
-        <p class="small">{t.today.eggSub(fmtDay(egg), Math.max(2, sd))}</p>
+        <p class="small">
+          {fromTest
+            ? `${fmtDay(egg)} · ${t.today.fertileLabel[label]}, ${t.today.eggFromTest}`
+            : label === 'likely'
+              ? `${fmtDay(egg)} · ${t.today.fertileLabel.likely}, ±${Math.max(2, sd)} days`
+              : t.today.eggSub(fmtDay(egg), Math.max(2, sd))}
+        </p>
       </div>
     </div>
   );

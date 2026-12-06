@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 import type { Store } from '../data/store';
-import type { LifeStage, Profile } from '../data/types';
+import type { LifeStage, Profile, Settings } from '../data/types';
 import { today } from '../lib/dates';
 import { t } from '../strings';
 
 const STAGES = Object.keys(t.lifeStage) as LifeStage[];
 
-export function You({ store, profile }: { store: Store; profile: Profile }) {
+export function You({ store, profile, settings }: { store: Store; profile: Profile; settings: Settings }) {
   const [confirm, setConfirm] = useState(0);
 
   const setStage = (s: LifeStage) =>
@@ -39,6 +39,19 @@ export function You({ store, profile }: { store: Store; profile: Profile }) {
             <button key={s} class="opt" aria-pressed={profile.lifeStage === s} onClick={() => setStage(s)}>
               <strong>{t.lifeStage[s][0]}</strong><span>{t.lifeStage[s][1]}</span>
             </button>
+          ))}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="h2">{t.you.tracks}</h2>
+        <div>
+          {(Object.keys(settings.track) as (keyof Settings['track'])[]).map((k) => (
+            <div class="toggle" key={k}>
+              <div><strong>{t.setup.trackItems[k][0]}</strong><div class="sub">{t.setup.trackItems[k][1]}</div></div>
+              <button class="switch" role="switch" aria-checked={settings.track[k]} aria-label={t.setup.trackItems[k][0]}
+                onClick={() => store.saveSettings({ ...settings, track: { ...settings.track, [k]: !settings.track[k] } })} />
+            </div>
           ))}
         </div>
       </section>

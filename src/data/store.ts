@@ -4,6 +4,7 @@ import { Vault } from './db';
 import {
   DEFAULT_SETTINGS,
   SCHEMA_VERSION,
+  type CycleAnswer,
   type DayLog,
   type Envelope,
   type PredictionSnapshot,
@@ -11,6 +12,7 @@ import {
   type RecordMap,
   type RecordType,
   type Settings,
+  type SexLog,
 } from './types';
 import type { ISODate } from '../lib/dates';
 
@@ -24,6 +26,8 @@ export interface State {
   settings: Settings;
   days: Map<ISODate, DayLog>;
   predictions: PredictionSnapshot[];
+  sex: SexLog[];
+  cycleAnswers: CycleAnswer[];
 }
 
 type Listener = () => void;
@@ -35,6 +39,8 @@ export class Store {
     settings: DEFAULT_SETTINGS,
     days: new Map(),
     predictions: [],
+    sex: [],
+    cycleAnswers: [],
   };
   private listeners = new Set<Listener>();
   private envelopes = new Map<string, Envelope>();
@@ -57,6 +63,8 @@ export class Store {
   private rebuild(): void {
     const days = new Map<ISODate, DayLog>();
     const predictions: PredictionSnapshot[] = [];
+    const sex: SexLog[] = [];
+    const cycleAnswers: CycleAnswer[] = [];
     let profile: Profile = { lifeStage: 'cycling' };
     let settings: Settings = DEFAULT_SETTINGS;
     for (const e of this.envelopes.values()) {
@@ -66,10 +74,13 @@ export class Store {
         case 'settings': settings = { ...DEFAULT_SETTINGS, ...(e.data as Settings) }; break;
         case 'day': { const d = e.data as DayLog; days.set(d.date, d); break; }
         case 'prediction': predictions.push(e.data as PredictionSnapshot); break;
+        case 'sex': sex.push(e.data as SexLog); break;
+        case 'cycleAnswer': cycleAnswers.push(e.data as CycleAnswer); break;
       }
     }
     predictions.sort((a, b) => a.fromStart.localeCompare(b.fromStart));
-    this.state = { ready: true, profile, settings, days, predictions };
+    sex.sort((a, b) => a.date.localeCompare(b.date));
+    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers };
     this.listeners.forEach((l) => l());
   }
 
@@ -105,11 +116,16 @@ export class Store {
     await this.write(await this.idFor('settings'), 'settings', s);
   }
 
-  /** Merge fields into a day's log. Passing flow: undefined clears it. */
+  /** Merge fields into a day's log. A field set to undefined (or an empty list / empty text) is cleared. */
   async updateDay(date: ISODate, patch: Partial<DayLog>): Promise<void> {
     const prev = this.state.days.get(date) ?? { date };
     const next: DayLog = { ...prev, ...patch, date };
-    const empty = Object.entries(next).every(([k, v]) => k === 'date' || v === undefined);
+    for (const [k, v] of Object.entries(next)) {
+      const blank = v === undefined || (Array.isArray(v) && v.length === 0) || v === ''
+        || (typeof v === 'object' && v !== null && !Array.isArray(v) && Object.keys(v).length === 0);
+      if (blank) delete (next as unknown as Record<string, unknown>)[k];
+    }
+    const empty = Object.keys(next).every((k) => k === 'date');
     // An emptied day is kept as a tombstone so a later sync can tell it was cleared on purpose.
     await this.write(await this.idFor(`day:${date}`), 'day', next, empty);
   }
@@ -120,8 +136,21 @@ export class Store {
     await this.write(await this.idFor(`prediction:${p.fromStart}`), 'prediction', p);
   }
 
+  async saveSex(log: Omit<SexLog, 'id'> & { id?: string }): Promise<void> {
+    const id = log.id ?? randomId();
+    await this.write(id, 'sex', { ...log, id });
+  }
+
+  async deleteSex(log: SexLog): Promise<void> {
+    await this.write(log.id, 'sex', log, true);
+  }
+
+  async answerMissedLog(cycleStart: ISODate): Promise<void> {
+    await this.write(await this.idFor(`cycleAnswer:${cycleStart}`), 'cycleAnswer', { cycleStart, missedLog: 'no' });
+  }
+
   exportPlain(): object {
-    const { profile, settings, days, predictions } = this.state;
+    const { profile, settings, days, predictions, sex, cycleAnswers } = this.state;
     return {
       app: 'Peryo',
       exportedAt: new Date().toISOString(),
@@ -130,6 +159,8 @@ export class Store {
       settings,
       days: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)),
       predictions,
+      sex,
+      cycleAnswers,
     };
   }
 

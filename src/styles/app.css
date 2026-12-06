@@ -218,3 +218,43 @@ h1, h2, h3, p { margin: 0; }
 /* ── Insights chart ─────────────────────────────────── */
 .chart text { font-family: var(--text); font-size: 13px; font-weight: 700; fill: var(--muted); }
 .list-row { display: flex; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+
+/* ── Check-in (full screen, forest) ─────────────────── */
+.ci { position: fixed; inset: 0; z-index: 30; background: var(--forest); color: var(--white); overflow-y: auto; }
+.ci-inner { max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: calc(16px + var(--safe-t)) 20px calc(20px + var(--safe-b)); display: flex; flex-direction: column; gap: 16px; }
+.ci-top { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.ci-close { width: 44px; height: 44px; border-radius: 22px; border: 1.5px solid var(--white); background: transparent; color: var(--white); display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; }
+.ci-prog { flex: 1; display: flex; gap: 4px; }
+.ci-prog span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); }
+.ci-prog span.on { background: var(--white); }
+.ci-skip { border: 0; background: transparent; color: var(--white); font-size: 16px; font-weight: 700; min-height: 44px; padding: 0 4px; }
+.ci-step { font-size: 16px; font-weight: 700; color: #cfe0d8; margin-top: 6px; }
+.ci h1 { font-family: var(--display); font-weight: 800; font-size: 36px; line-height: 1.02; letter-spacing: -1px; }
+.ci .q { font-size: 17px; font-weight: 700; }
+.ci .sub { font-size: 15px; font-weight: 600; color: #e4eee9; }
+.ci-panel { background: rgba(255, 255, 255, 0.08); border-radius: 26px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ci-next { margin-top: auto; min-height: 56px; border-radius: 28px; border: 0; background: var(--pink); color: var(--ink); font-size: 18px; font-weight: 700; width: 100%; }
+.ci .big-num { font-family: var(--display); font-weight: 800; font-size: 72px; line-height: 0.9; color: var(--pink); }
+.ci input[type='range'] { width: 100%; height: 32px; accent-color: var(--pink); margin: 0; }
+.scale { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; color: #e4eee9; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cbtn { min-height: 52px; padding: 0 18px; border-radius: 26px; border: 1.5px solid rgba(255, 255, 255, 0.6); background: transparent; color: var(--white); font-size: 17px; font-weight: 700; text-align: left; }
+.cbtn[aria-pressed='true'] { background: var(--pink); color: var(--ink); border-color: var(--pink); }
+.cbtn small { display: block; font-size: 14px; font-weight: 600; opacity: 0.85; }
+.cbtn.stack { padding: 8px 18px; }
+.rate { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.rate .cbtn { padding: 0; text-align: center; min-height: 48px; }
+.mood-row { display: flex; flex-direction: column; gap: 8px; }
+
+/* light-surface variants (sex, test, note sheets) */
+.sheet .cbtn { border-color: var(--card-border); color: var(--fg); }
+.sheet .cbtn[aria-pressed='true'] { background: var(--pink); color: var(--ink); border-color: var(--pink); }
+.sheet .q { font-size: 17px; font-weight: 700; }
+.textarea { width: 100%; min-height: 160px; border-radius: 18px; border: 2px solid var(--card-border); background: transparent; color: var(--fg); padding: 14px; font: inherit; font-size: 17px; resize: vertical; }
+.summary { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border-radius: 20px; padding: 12px 14px; }
+.summary .line { font-size: 15px; font-weight: 600; color: var(--body); }
+.summary .line strong { color: var(--fg); }
+.backlink { border: 0; background: transparent; color: var(--fg); font-weight: 700; font-size: 16px; min-height: 44px; padding: 0; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
+.day .ckd { position: absolute; top: 4px; right: 6px; width: 6px; height: 6px; border-radius: 3px; background: var(--forest); }
+@media (prefers-color-scheme: dark) { .day .ckd { background: #8fc3ad; } }

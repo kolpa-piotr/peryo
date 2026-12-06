@@ -169,3 +169,49 @@ describe('golden histories', () => {
     expect(r.periodLength).toBeGreaterThanOrEqual(6);
   });
 });
+
+describe('phase 2 signals', () => {
+  const base = () => history('2026-01-01', Array(6).fill(28));
+  const last = addDays('2026-01-01', 168);
+
+  it('egg-white discharge near the window raises the label to "likely"', () => {
+    const logs = [...base(), { date: addDays(last, 13), discharge: 'egg_white' as const }];
+    const r = predict(logs, P, addDays(last, 13));
+    expect(r.fertileLabel).toBe('likely');
+  });
+
+  it('creamy discharge does not', () => {
+    const logs = [...base(), { date: addDays(last, 13), discharge: 'creamy' as const }];
+    expect(predict(logs, P, addDays(last, 13)).fertileLabel).toBe('estimate');
+  });
+
+  it('a positive LH test moves egg release to the next day and labels it "likely, soon"', () => {
+    const logs = [...base(), { date: addDays(last, 11), lhTest: 'positive' as const }];
+    const r = predict(logs, P, addDays(last, 11));
+    expect(r.eggRelease).toBe(addDays(last, 12));
+    expect(r.fertileLabel).toBe('likely_soon');
+    expect(r.eggFromTest).toBe(true);
+    expect(r.fertileStart).toBe(addDays(last, 7));
+    expect(r.fertileEnd).toBe(addDays(last, 13));
+  });
+
+  it('a later second positive LH does not move it again (double peaks)', () => {
+    const logs = [...base(), { date: addDays(last, 11), lhTest: 'positive' as const }, { date: addDays(last, 14), lhTest: 'positive' as const }];
+    expect(predict(logs, P, addDays(last, 15)).eggRelease).toBe(addDays(last, 12));
+  });
+
+  it('LH tests from the previous cycle are ignored', () => {
+    const logs = [...base(), { date: addDays(last, -14), lhTest: 'positive' as const }];
+    expect(predict(logs, P, addDays(last, 5)).eggFromTest).toBe(false);
+  });
+
+  it('answering "No" to the missed-log question puts the long cycle back into the estimate', () => {
+    const logs = history('2026-01-01', [28, 28, 29, 56, 28, 28]);
+    const suspectStart = addDays('2026-01-01', 85);
+    const before = predict(logs, P, '2026-07-20');
+    expect(before.missedLogCycleStart).toBe(suspectStart);
+    const after = predict(logs, P, '2026-07-20', { confirmedLong: [suspectStart] });
+    expect(after.missedLogQuestion).toBeUndefined();
+    expect(after.cyclesUsed).toBe(6);
+  });
+});

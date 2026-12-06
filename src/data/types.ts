@@ -41,11 +41,104 @@ export interface Settings {
   };
 }
 
+/* ── Check-in vocabularies (keys map to Apple HealthKit where one exists; see HEALTHKIT below) ── */
+export const HEAVY_SIGNS = ['hourly', 'double', 'clots', 'leaked'] as const;
+export type HeavySign = (typeof HEAVY_SIGNS)[number];
+
+export const OTHER_PAIN = ['lower_back', 'legs', 'migraine', 'headache', 'bowel', 'urination', 'shoulder_tip', 'one_sided_sudden'] as const;
+export type OtherPain = (typeof OTHER_PAIN)[number];
+
+export const RELIEF_TRIED = ['heat', 'rest', 'movement', 'painkiller', 'other'] as const;
+export type ReliefTried = (typeof RELIEF_TRIED)[number];
+export type ReliefHelped = 'yes' | 'partly' | 'no';
+export type DayShape = 'stayed_in' | 'went_out' | 'cut_short';
+
+export const DISCHARGE = ['dry', 'sticky', 'creamy', 'watery', 'egg_white'] as const;
+export type Discharge = (typeof DISCHARGE)[number];
+export const DISCHARGE_UNUSUAL = ['grey', 'green_yellow', 'white_curdy', 'fishy', 'frothy', 'itch'] as const;
+export type DischargeUnusual = (typeof DISCHARGE_UNUSUAL)[number];
+
+export const BREASTS = ['none', 'tender', 'swollen'] as const;
+export type Breasts = (typeof BREASTS)[number];
+export type Side = 'left' | 'right' | 'both';
+export const BREAST_CHANGES = ['lump', 'nipple', 'dimpling', 'hot_red'] as const;
+export type BreastChange = (typeof BREAST_CHANGES)[number];
+
+export const MOOD_ITEMS = ['irritability', 'low', 'anxiety', 'swings'] as const;
+export type MoodItem = (typeof MOOD_ITEMS)[number];
+
+export const SKIN = ['clear', 'acne', 'oily', 'dry'] as const;
+export type Skin = (typeof SKIN)[number];
+
+export type TestResult = 'negative' | 'positive';
+
 export interface DayLog {
   date: ISODate;
+  // 1 Bleeding
   flow?: Flow;
-  // Phase 2 adds: heavy signs, pain, relief, discharge, breasts, mood, skin, impact, fever, tests, note
+  heavySigns?: HeavySign[];
+  // 2 Pain
+  cramps?: number; // 0–10
+  otherPain?: OtherPain[];
+  fever?: boolean;
+  impact?: boolean; // affected work or plans today
+  // 3 Relief (period days only)
+  reliefTried?: ReliefTried[];
+  reliefHelped?: ReliefHelped;
+  dayShape?: DayShape;
+  // 4 Discharge
+  discharge?: Discharge;
+  dischargeUnusual?: DischargeUnusual[];
+  // 5 Breasts
+  breasts?: Breasts;
+  breastSide?: Side;
+  breastChanges?: BreastChange[];
+  // 6 Mood, 1–6 each
+  mood?: Partial<Record<MoodItem, number>>;
+  // 7 Skin
+  skin?: Skin;
+  // Other logs
+  lhTest?: TestResult;
+  pregnancyTest?: TestResult;
+  note?: string;
+  checkInDone?: boolean;
 }
+
+/** Sex is its own record: never shown in widgets or notifications. Several per day are allowed. */
+export interface SexLog {
+  id: string;
+  date: ISODate;
+  kind: 'none' | 'partner' | 'solo';
+  protection?: 'condom' | 'other' | 'none'; // for the record only
+  desire?: number; // 1–5
+  painDuring?: boolean;
+  bleedingAfter?: boolean;
+  dryness?: boolean;
+}
+
+/** Her answer to "Did you have a period around <date>?" — "no" means the long cycle is real. */
+export interface CycleAnswer {
+  cycleStart: ISODate;
+  missedLog: 'no';
+}
+
+/** HealthKit identifiers for a clean export later (spec: "Symptom fields map to Apple HealthKit identifiers"). */
+export const HEALTHKIT: Record<string, string> = {
+  flow: 'HKCategoryTypeIdentifierMenstrualFlow',
+  cramps: 'HKCategoryTypeIdentifierAbdominalCramps',
+  lower_back: 'HKCategoryTypeIdentifierLowerBackPain',
+  headache: 'HKCategoryTypeIdentifierHeadache',
+  migraine: 'HKCategoryTypeIdentifierHeadache',
+  discharge: 'HKCategoryTypeIdentifierCervicalMucusQuality',
+  breasts: 'HKCategoryTypeIdentifierBreastPain',
+  acne: 'HKCategoryTypeIdentifierAcne',
+  mood: 'HKCategoryTypeIdentifierMoodChanges',
+  fever: 'HKCategoryTypeIdentifierFever',
+  lhTest: 'HKCategoryTypeIdentifierOvulationTestResult',
+  pregnancyTest: 'HKCategoryTypeIdentifierPregnancyTestResult',
+  sex: 'HKCategoryTypeIdentifierSexualActivity',
+  spotting: 'HKCategoryTypeIdentifierIntermenstrualBleeding',
+};
 
 export interface PredictionSnapshot {
   /** the period start this prediction was counting from */
@@ -62,6 +155,8 @@ export interface RecordMap {
   settings: Settings;
   day: DayLog;
   prediction: PredictionSnapshot;
+  sex: SexLog;
+  cycleAnswer: CycleAnswer;
 }
 export type RecordType = keyof RecordMap;
 

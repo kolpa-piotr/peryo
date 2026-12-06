@@ -55,3 +55,34 @@ describe('encrypted store', () => {
     await expect(open(s.rawVault.keys.dataKey, a.id, a.schema, b)).rejects.toThrow();
   });
 });
+
+describe('phase 2 records', () => {
+  it('stores a full check-in, sex logs and missed-log answers, all encrypted', async () => {
+    const s = await fresh();
+    await s.updateDay('2026-12-01', { flow: 'medium', cramps: 6, otherPain: ['lower_back'], mood: { low: 4 }, checkInDone: true });
+    await s.saveSex({ date: '2026-12-01', kind: 'partner', desire: 4 });
+    await s.answerMissedLog('2026-10-01');
+    await s.reload();
+    expect(s.state.days.get('2026-12-01')?.cramps).toBe(6);
+    expect(s.state.sex[0].kind).toBe('partner');
+    expect(s.state.cycleAnswers[0].cycleStart).toBe('2026-10-01');
+    const dump = (await s.rawVault.rawRows()).map((r) => r.id + new TextDecoder('latin1').decode(new Uint8Array(r.ct))).join('|');
+    for (const word of ['partner', 'cramps', 'lower_back', 'desire']) expect(dump).not.toContain(word);
+  });
+
+  it('clearing a field removes it; empty lists and text count as cleared', async () => {
+    const s = await fresh();
+    await s.updateDay('2026-12-01', { otherPain: ['migraine'], note: 'hi' });
+    await s.updateDay('2026-12-01', { otherPain: [], note: '' });
+    await s.reload();
+    expect(s.state.days.has('2026-12-01')).toBe(false);
+  });
+
+  it('deleting a sex log hides it', async () => {
+    const s = await fresh();
+    await s.saveSex({ date: '2026-12-01', kind: 'solo' });
+    await s.deleteSex(s.state.sex[0]);
+    await s.reload();
+    expect(s.state.sex.length).toBe(0);
+  });
+});

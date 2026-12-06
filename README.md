@@ -5,7 +5,14 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 **Not a medical device and not contraception.**
 
-## Status: Phase 1 – Foundation ✅
+## Status: Phase 2 – Logging ✅
+
+Phase 2 added: the full + sheet (Period, Pain, Sex, Check-in, Test, Note; Painkiller follows in phase 3),
+the 7-step check-in (`src/ui/CheckIn.tsx`), a day summary, sex log, LH and pregnancy tests (a positive LH test
+moves the egg-release estimate), discharge raising the fertile label to "likely", Yes/No answers to the
+missed-log question, calendar dots for check-ins and sex, and "What Peryo tracks" toggles in You. 34 tests.
+
+### Phase 1 – Foundation ✅
 
 | Part | Where | Notes |
 | --- | --- | --- |
@@ -47,7 +54,6 @@ npm run build    # production build in dist/
 
 ## Next phases
 
-2. Logging: full + sheet, 7-step check-in, sex log, tests, notes
 3. Pain and painkillers (verified Polish leaflets first)
 4. Rules engine: patterns, health notes, crisis screen
 5. Sync: Cloudflare Worker, QR pairing for the iPad, backup

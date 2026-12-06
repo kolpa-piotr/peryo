@@ -36,6 +36,8 @@ export interface Cycle {
 }
 
 export type Confidence = 'low' | 'medium' | 'high';
+/** calendar only → estimate; fertile-type discharge → likely; positive LH test → likely, soon [I] */
+export type FertileLabel = 'estimate' | 'likely' | 'likely_soon';
 export type Phase = 'period' | 'before' | 'egg' | 'after';
 
 export interface Prediction {
@@ -61,6 +63,8 @@ export interface Prediction {
   periodLength: number;
   eggRelease?: ISODate;
   eggReleaseSd: number;
+  eggFromTest?: boolean;
+  fertileLabel?: FertileLabel;
   fertileStart?: ISODate;
   fertileEnd?: ISODate;
   phase?: Phase;
@@ -70,6 +74,8 @@ export interface Prediction {
   cycles: Cycle[];
   /** ask "Did you have a period around <date>?" */
   missedLogQuestion?: ISODate;
+  /** the cycle the question is about — stored if she answers "No" */
+  missedLogCycleStart?: ISODate;
 }
 
 // ── Small statistics helpers ─────────────────────────────────────────────────
@@ -160,7 +166,7 @@ export function withSeed(periods: Period[], profile: Profile): Period[] {
  *  - roughly twice the reference median (±15%).
  * The reference is the other valid cycles, or the usual length / prior while there are fewer than 2.
  */
-export function buildCycles(periods: Period[], fallbackMedian: number): Cycle[] {
+export function buildCycles(periods: Period[], fallbackMedian: number, confirmedLong: Set<ISODate> = new Set()): Cycle[] {
   const raw: Cycle[] = [];
   for (let i = 0; i < periods.length - 1; i++) {
     const length = diffDays(periods[i].start, periods[i + 1].start);
@@ -176,7 +182,8 @@ export function buildCycles(periods: Period[], fallbackMedian: number): Cycle[] 
     const L = raw[i].length;
     const appleRule = L > ref + adjMed + 15;
     const doubleRule = Math.abs(L - 2 * ref) <= 0.15 * ref * 2 && L >= 1.7 * ref;
-    raw[i].missedLogSuspect = appleRule || doubleRule;
+    // She answered "No" to "Did you have a period around…?" → the long cycle is real
+    raw[i].missedLogSuspect = (appleRule || doubleRule) && !confirmedLong.has(raw[i].start);
   }
   return raw;
 }
@@ -234,12 +241,20 @@ export function lutealLength(mu: number): number {
 
 // ── Step 4: put it together for "today" ──────────────────────────────────────
 
-export function predict(days: Iterable<DayLog>, profile: Profile, todayDate: ISODate): Prediction {
+export interface PredictOptions {
+  /** cycle starts she confirmed as genuinely long (answered "No" to the missed-log question) */
+  confirmedLong?: Iterable<ISODate>;
+}
+
+const FERTILE_MUCUS = new Set(['watery', 'egg_white']);
+
+export function predict(days: Iterable<DayLog>, profile: Profile, todayDate: ISODate, opts: PredictOptions = {}): Prediction {
   const dayArr = [...days];
   const logged = findPeriods(dayArr);
   const periods = withSeed(logged, profile);
   const fallback = profile.usualCycleLength ?? priorMean(profile.age);
-  const cycles = buildCycles(periods, fallback);
+  const confirmed = new Set(opts.confirmedLong ?? []);
+  const cycles = buildCycles(periods, fallback, confirmed);
   const est = estimateCycle(cycles, profile);
   const periodLength = estimatePeriodLength(periods, profile, todayDate);
 
@@ -285,10 +300,32 @@ export function predict(days: Iterable<DayLog>, profile: Profile, todayDate: ISO
 
   // Egg release + estimated fertile window [S Wilcox window, I widening]
   const L = lutealLength(est.mu);
-  const eggRelease = addDays(mostLikely, -L);
+  let eggRelease = addDays(mostLikely, -L);
   const widen = est.confidence === 'low' ? 2 : est.confidence === 'medium' ? 1 : 0;
-  const fertileStart = addDays(eggRelease, -5 - widen);
-  const fertileEnd = addDays(eggRelease, 1 + widen);
+  let fertileStart = addDays(eggRelease, -5 - widen);
+  let fertileEnd = addDays(eggRelease, 1 + widen);
+  let fertileLabel: FertileLabel = 'estimate';
+  let eggFromTest = false;
+  let eggReleaseSd = base.eggReleaseSd;
+
+  // Signals from this cycle's logs (only after the period has ended)
+  const thisCycle = dayArr.filter((d) => d.date > last.end && d.date <= todayDate);
+  // A positive LH test: egg release likely in the next 1–2 days [S PMC9464748]. The first positive counts
+  // (double peaks are common, so a later positive doesn't move it again).
+  const firstLH = thisCycle.filter((d) => d.lhTest === 'positive').map((d) => d.date).sort()[0];
+  if (firstLH) {
+    eggRelease = addDays(firstLH, 1);
+    fertileStart = addDays(eggRelease, -5);
+    fertileEnd = addDays(eggRelease, 1);
+    fertileLabel = todayDate <= addDays(firstLH, 2) ? 'likely_soon' : 'likely';
+    eggFromTest = true;
+    eggReleaseSd = 1;
+  } else if (
+    // Egg-white or watery discharge near the estimated window raises "estimate" to "likely" [S NHS, I mapping]
+    thisCycle.some((d) => d.discharge && FERTILE_MUCUS.has(d.discharge) && d.date >= addDays(fertileStart, -3) && d.date <= fertileEnd)
+  ) {
+    fertileLabel = 'likely';
+  }
 
   // Phase "most likely" for today
   // The period is "most likely" still going until its usual length or the last logged flow day,
@@ -315,9 +352,15 @@ export function predict(days: Iterable<DayLog>, profile: Profile, todayDate: ISO
 
   // Missed-log question: the most recent suspect cycle, or an ongoing cycle at about 2× the length [I]
   let missedLogQuestion: ISODate | undefined;
+  let missedLogCycleStart: ISODate | undefined;
   const suspect = [...cycles].reverse().find((c) => c.missedLogSuspect);
-  if (suspect) missedLogQuestion = addDays(suspect.start, Math.round(est.mu));
-  else if (cycleDay >= 2 * est.mu - 2) missedLogQuestion = addDays(last.start, Math.round(est.mu));
+  if (suspect) {
+    missedLogQuestion = addDays(suspect.start, Math.round(est.mu));
+    missedLogCycleStart = suspect.start;
+  } else if (cycleDay >= 2 * est.mu - 2 && !confirmed.has(last.start)) {
+    missedLogQuestion = addDays(last.start, Math.round(est.mu));
+    missedLogCycleStart = last.start;
+  }
 
   return {
     ...base,
@@ -329,10 +372,14 @@ export function predict(days: Iterable<DayLog>, profile: Profile, todayDate: ISO
     rangeEnd,
     lateByDays: lateByDays > 0 ? lateByDays : undefined,
     eggRelease: base.hideFertility ? undefined : eggRelease,
+    eggReleaseSd,
+    eggFromTest: base.hideFertility ? undefined : eggFromTest,
+    fertileLabel: base.hideFertility ? undefined : fertileLabel,
     fertileStart: base.hideFertility ? undefined : fertileStart,
     fertileEnd: base.hideFertility ? undefined : fertileEnd,
     phase: base.hideFertility ? undefined : phase,
     phaseDays: base.hideFertility ? undefined : { period: pLen, before, egg: eggLen, after },
     missedLogQuestion,
+    missedLogCycleStart,
   };
 }

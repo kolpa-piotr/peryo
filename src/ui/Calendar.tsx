@@ -1,19 +1,21 @@
 import { useState } from 'preact/hooks';
 import { addDays, addMonths, daysInMonth, fmtMonth, startOfMonth, today as todayISO, weekdayMon, WEEKDAY_LABELS, type ISODate } from '../lib/dates';
-import type { DayLog } from '../data/types';
+import type { DayLog, SexLog } from '../data/types';
 import type { Prediction } from '../engine/predict';
 import { t } from '../strings';
 import { IconChevron } from './icons';
 
 interface Props {
   days: Map<ISODate, DayLog>;
+  sex: SexLog[];
   p: Prediction;
   showPhases: boolean;
   onPick: (date: ISODate) => void;
 }
 
-export function Calendar({ days, p, showPhases, onPick }: Props) {
+export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
   const now = todayISO();
+  const sexDays = new Set(sex.filter((x) => x.kind !== 'none').map((x) => x.date));
   const [month, setMonth] = useState(startOfMonth(now));
 
   // Estimates: next period (dashed), fertile days (light blue), egg release (ringed). Only from today on.
@@ -55,6 +57,8 @@ export function Calendar({ days, p, showPhases, onPick }: Props) {
           else if (predicted.has(d)) { cls.push('pred'); desc.push(t.calendar.legendPred); }
           else if (fertile.has(d)) { cls.push('fertile'); desc.push(t.calendar.legendFertile); }
           if (d === egg) { cls.push('egg'); desc.push(t.calendar.legendEgg); }
+          if (log?.checkInDone) desc.push(t.day.checkInDone);
+          if (sexDays.has(d)) desc.push(t.day.sexEntry);
           if (d === now) cls.push('today');
           if (d > now) cls.push('future');
           return (
@@ -66,6 +70,8 @@ export function Calendar({ days, p, showPhases, onPick }: Props) {
               aria-label={`${Number(d.slice(8))} ${fmtMonth(d)}${desc.length ? ', ' + desc.join(', ') : ''}`}
             >
               {Number(d.slice(8))}
+              {sexDays.has(d) && <span class="mini" aria-hidden="true" />}
+              {log?.checkInDone && <span class="ckd" aria-hidden="true" />}
             </button>
           );
         })}
@@ -76,6 +82,8 @@ export function Calendar({ days, p, showPhases, onPick }: Props) {
         <span><i class="sw" style={{ border: '2px dashed var(--deep-pink)' }} />{t.calendar.legendPred}</span>
         {showPhases && <span><i class="sw" style={{ background: 'var(--blue-soft)' }} />{t.calendar.legendFertile}</span>}
         {showPhases && <span><i class="sw" style={{ boxShadow: 'inset 0 0 0 2px var(--slate)' }} />{t.calendar.legendEgg}</span>}
+        <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--forest)' }} />{t.day.checkInDone}</span>
+        {sex.length > 0 && <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--deep-pink)' }} />{t.day.sexEntry}</span>}
       </div>
       {month !== startOfMonth(now) && (
         <button class="pill" style={{ alignSelf: 'flex-start' }} onClick={() => setMonth(startOfMonth(now))}>{t.calendar.todayBtn}</button>

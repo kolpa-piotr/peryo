@@ -3,7 +3,10 @@
  * by copying this object. Health notes and crisis copy (phase 4) will live here too,
  * fixed and human-written — never generated.
  */
-import type { Flow, LifeStage } from './data/types';
+import type {
+  BreastChange, Breasts, DayShape, Discharge, DischargeUnusual, Flow, HeavySign, LifeStage, MoodItem,
+  OtherPain, ReliefHelped, ReliefTried, Side, Skin,
+} from './data/types';
 import type { Confidence, Phase } from './engine/predict';
 
 export const t = {
@@ -44,6 +47,10 @@ export const t = {
     confidence: (c: string) => [c, 'confidence'],
     checkIn: 'How do you feel?',
     checkInBtn: 'Check in',
+    checkedIn: 'Checked in',
+    edit: 'Edit',
+    fertileLabel: { estimate: 'estimate', likely: 'likely', likely_soon: 'likely soon' },
+    eggFromTest: 'from your ovulation test',
     painkillers: 'Painkillers',
     soon: 'Soon',
     noData: 'Log your period to start',
@@ -54,7 +61,7 @@ export const t = {
     missedQ: (d: string) => `Did you have a period around ${d}?`,
     missedSub: 'This cycle looks unusually long — a period may not have been logged. It’s left out of predictions.',
     missedYes: 'Yes, log it',
-    missedNo: 'No',
+    missedNo: 'No, it was just long',
   },
 
   log: {
@@ -63,6 +70,7 @@ export const t = {
     dateYesterday: 'Yesterday',
     pickDate: 'Other day',
     tiles: { period: 'Period', pain: 'Pain', painkiller: 'Painkiller', sex: 'Sex', checkIn: 'Check-in', test: 'Test', note: 'Note' },
+    painkillerSoon: 'Painkiller logging arrives with the leaflet checks (phase 3).',
     flowQ: 'Bleeding',
     saved: 'Saved',
     clear: 'Clear this day',
@@ -98,12 +106,13 @@ export const t = {
     lifeStage: 'Life stage',
     aboutYou: 'About you',
     yourData: 'Your data',
+    tracks: 'What Peryo tracks',
     export: 'Export as JSON',
     exportSub: 'A plain, unencrypted copy — keep it somewhere private.',
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete all data on this device? This can’t be undone.',
     deleteConfirm2: 'Really delete? There is no backup yet.',
-    version: 'Peryo 0.1 · phase 1 (this device only)',
+    version: 'Peryo 0.2 · phase 2 (this device only)',
   },
 
   setup: {
@@ -137,6 +146,110 @@ export const t = {
       painkillers: ['Painkillers', 'Shows what the leaflet says, never a dose'],
       aiTips: ['AI tips', 'Personal suggestions from your logs'],
     },
+  },
+
+  checkin: {
+    close: 'Close check-in',
+    skip: 'Skip',
+    next: 'Next',
+    finish: 'Done',
+    stepOf: (i: number, n: number, name: string) => `${i} of ${n} · ${name}`,
+    names: { bleeding: 'Bleeding', pain: 'Pain', relief: 'Relief', discharge: 'Discharge', breasts: 'Breasts', mood: 'Mood', skin: 'Skin' },
+    bleedingQ: 'Any bleeding today?',
+    heavyQ: 'Any of these?',
+    heavy: {
+      hourly: 'Changed pad or tampon every 1–2 h',
+      double: 'Needed two products at once',
+      clots: 'Clots bigger than ~2.5 cm',
+      leaked: 'Leaked onto clothes or bed',
+    } satisfies Record<HeavySign, string>,
+    painQ: 'How strong are your cramps?',
+    crampWords: ['None', 'Barely there', 'Mild', 'Mild', 'Noticeable', 'Hard to ignore', 'Strong', 'Strong', 'Very strong', 'Severe', 'Worst'],
+    scale: ['0 · none', '5 · hard to ignore', '10 · worst'],
+    otherPainQ: 'Anything else hurting?',
+    otherPain: {
+      lower_back: 'Lower back',
+      legs: 'Heavy, drained legs',
+      migraine: 'Migraine',
+      headache: 'Headache',
+      bowel: 'With bowel movements',
+      urination: 'When peeing',
+      shoulder_tip: 'Shoulder tip',
+      one_sided_sudden: 'Sudden, on one side',
+    } satisfies Record<OtherPain, string>,
+    fever: 'Fever',
+    impact: 'It affected work or plans today',
+    reliefQ: 'What did you try?',
+    reliefTried: { heat: 'Heat', rest: 'Rest', movement: 'Movement', painkiller: 'Painkiller', other: 'Something else' } satisfies Record<ReliefTried, string>,
+    helpedQ: 'Did it help?',
+    helped: { yes: 'Yes', partly: 'Partly', no: 'No' } satisfies Record<ReliefHelped, string>,
+    dayQ: 'Today you mostly…',
+    dayShape: { stayed_in: 'Stayed in', went_out: 'Went out', cut_short: 'Cut it short' } satisfies Record<DayShape, string>,
+    dischargeQ: 'What’s your discharge like?',
+    discharge: { dry: 'Dry', sticky: 'Sticky', creamy: 'Creamy', watery: 'Watery', egg_white: 'Like egg white' } satisfies Record<Discharge, string>,
+    dischargeHint: {
+      dry: 'Little or nothing', sticky: 'Thick, tacky', creamy: 'White, lotion-like', watery: 'Clear and wet', egg_white: 'Clear, stretchy, slippery',
+    } satisfies Record<Discharge, string>,
+    unusualQ: 'Anything unusual?',
+    unusual: {
+      grey: 'Grey', green_yellow: 'Green or yellow', white_curdy: 'White and curdy', fishy: 'Fishy smell', frothy: 'Frothy', itch: 'Itchy',
+    } satisfies Record<DischargeUnusual, string>,
+    breastsQ: 'How do your breasts feel?',
+    breasts: { none: 'Normal', tender: 'Tender', swollen: 'Swollen' } satisfies Record<Breasts, string>,
+    sideQ: 'Which side?',
+    side: { left: 'Left', right: 'Right', both: 'Both' } satisfies Record<Side, string>,
+    changesQ: 'Noticed any of these?',
+    changes: { lump: 'A lump', nipple: 'Nipple discharge or change', dimpling: 'Skin dimpling', hot_red: 'Hot or red' } satisfies Record<BreastChange, string>,
+    moodQ: 'How was your mood?',
+    moodSub: '1 = not at all · 6 = extremely',
+    mood: { irritability: 'Irritable', low: 'Low or down', anxiety: 'Anxious or tense', swings: 'Mood swings' } satisfies Record<MoodItem, string>,
+    skinQ: 'How’s your skin?',
+    skin: { clear: 'Clear', acne: 'Breakouts', oily: 'Oily', dry: 'Dry' } satisfies Record<Skin, string>,
+    doneTitle: 'Checked in',
+    doneSub: 'Thanks — that’s today done.',
+  },
+
+  sex: {
+    title: 'Sex',
+    kindQ: 'What happened?',
+    kind: { none: 'No sex', partner: 'With a partner', solo: 'Solo' },
+    protectionQ: 'Protection (for your records only)',
+    protection: { condom: 'Condom', other: 'Other', none: 'None' },
+    desireQ: 'Desire',
+    desireScale: ['1 · none', '5 · strong'],
+    anyQ: 'Anything to note?',
+    painDuring: 'Pain during',
+    bleedingAfter: 'Bleeding after',
+    dryness: 'Dryness',
+    save: 'Save',
+    delete: 'Delete this entry',
+    privacy: 'Never shown in widgets or notifications.',
+  },
+
+  test: {
+    title: 'Test',
+    typeQ: 'Which test?',
+    lh: 'Ovulation (LH)',
+    pregnancy: 'Pregnancy',
+    resultQ: 'Result',
+    negative: 'Negative',
+    positive: 'Positive',
+    clear: 'Remove result',
+  },
+
+  note: {
+    title: 'Private note',
+    placeholder: 'Anything you want to remember about today…',
+    sub: 'Stays encrypted on this phone.',
+    save: 'Save note',
+  },
+
+  day: {
+    nothing: 'Nothing logged yet.',
+    checkInDone: 'Check-in done',
+    tests: { lh: 'LH test', pregnancy: 'Pregnancy test' },
+    sexEntry: 'Sex',
+    note: 'Note',
   },
 
   disclaimer: 'Peryo is an awareness tool. It isn’t a medical device and isn’t contraception.',
