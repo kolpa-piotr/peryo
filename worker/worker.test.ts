@@ -91,3 +91,63 @@ describe('sync relay', () => {
     expect(big.status).toBe(413);
   });
 });
+
+describe('AI proxy', () => {
+  const withAI = (reply: unknown | ((input: Record<string, unknown>) => unknown)) => {
+    const env = fakeEnv();
+    const calls: Record<string, unknown>[] = [];
+    env.AI = {
+      async run(_model, input) {
+        calls.push(input);
+        if (typeof reply === 'function') return (reply as (i: Record<string, unknown>) => unknown)(input);
+        return reply;
+      },
+    };
+    return { env, calls };
+  };
+  const body = { kind: 'analysis', system: 'sys', user: 'facts', schema: { type: 'object' } };
+
+  it('only works for an existing vault with the right token', async () => {
+    const { env } = withAI({ response: '{"ok":true}' });
+    const r = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env);
+    expect(r.status).toBe(401);
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    const ok = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env);
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ text: '{"ok":true}', model: '@cf/openai/gpt-oss-120b' });
+  });
+
+  it('sends the schema, and retries without it if the model refuses', async () => {
+    let first = true;
+    const { env, calls } = withAI(() => { if (first) { first = false; throw new Error('schema'); } return { choices: [{ message: { content: '{"a":1}' } }] }; });
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    const r = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env);
+    expect((await r.json()).text).toBe('{"a":1}');
+    expect(calls[0].response_format).toBeDefined();
+    expect(calls[1].response_format).toBeUndefined();
+  });
+
+  it('enforces the daily cap per vault', async () => {
+    const { env } = withAI({ response: '{}' });
+    env.AI_DAILY_LIMIT = '2';
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    for (let i = 0; i < 2; i++) expect((await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env)).status).toBe(200);
+    expect((await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env)).status).toBe(429);
+  });
+
+  it('refuses unknown kinds and non-Cloudflare models', async () => {
+    const { env } = withAI({ response: '{}' });
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    expect((await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body: { ...body, kind: 'chat' } }), env)).status).toBe(400);
+    env.AI_MODEL = 'openai/gpt-5';
+    expect((await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env)).status).toBe(500);
+  });
+
+  it('reads every response shape', async () => {
+    const { aiText } = await import('./src/index');
+    expect(aiText({ response: 'a' })).toBe('a');
+    expect(aiText({ response: { x: 1 } })).toBe('{"x":1}');
+    expect(aiText({ choices: [{ message: { content: 'b' } }] })).toBe('b');
+    expect(aiText({ output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'c' }] }] })).toBe('c');
+  });
+});

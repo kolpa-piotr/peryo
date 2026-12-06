@@ -42,6 +42,36 @@ export interface Settings {
     painkillers: boolean;
     aiTips: boolean;
   };
+  /** what the AI may see (phase 6). Off-switches are respected before anything leaves the device. */
+  ai?: AiSharing;
+}
+
+export interface AiSharing {
+  profile: boolean; // life stage
+  sex: boolean; // sex log + desire
+  notes: boolean; // free-text notes (flagged notes are never sent)
+}
+export const DEFAULT_AI_SHARING: AiSharing = { profile: true, sex: true, notes: false };
+
+/* ── AI insights (phase 6) ── */
+export interface AiItem { text: string; facts: string[] }
+export interface AnalysisBody {
+  headline: string;
+  summary: string;
+  points: AiItem[];
+  forecast: string;
+  tryThis: AiItem[];
+}
+export interface TipBody { text: string; facts: string[] }
+export interface Insight {
+  /** 'analysis:<cycle start>' or 'tip:<monday of the week>' */
+  key: string;
+  kind: 'analysis' | 'tip';
+  createdAt: number;
+  /** 'ai' = written by the model and passed the checks; 'template' = the fixed fallback */
+  source: 'ai' | 'template';
+  model?: string;
+  body: AnalysisBody | TipBody;
 }
 
 /* ── Check-in vocabularies (keys map to Apple HealthKit where one exists; see HEALTHKIT below) ── */
@@ -193,6 +223,7 @@ export interface RecordMap {
   product: Product;
   noteState: NoteState;
   device: DeviceInfo;
+  insight: Insight;
 }
 export type RecordType = keyof RecordMap;
 

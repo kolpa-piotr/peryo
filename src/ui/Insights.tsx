@@ -7,14 +7,16 @@ import { HealthNoteCard } from './Safety';
 import type { Product } from '../data/products';
 import type { ISODate } from '../lib/dates';
 import { useState } from 'preact/hooks';
-import { Fragment } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { t } from '../strings';
 import { PainRelief } from './PainRelief';
 import { IconChevron } from './icons';
 
-export function Insights({ p, snapshots, days, doses, products, sex, notes, onOpenNote }: {
+export function Insights({ p, snapshots, days, doses, products, sex, notes, onOpenNote, top, bottom }: {
   p: Prediction; snapshots: PredictionSnapshot[]; days: Map<ISODate, DayLog>; doses: Dose[]; products: Product[];
   sex: SexLog[]; notes: HealthNote[]; onOpenNote: (n: HealthNote) => void;
+  /** phase 6: AI overview + forecasts above, Ask Peryo below */
+  top?: ComponentChildren; bottom?: ComponentChildren;
 }) {
   const [sub, setSub] = useState<'pain' | null>(null);
   if (sub === 'pain') return <PainRelief p={p} days={days} doses={doses} products={products} onBack={() => setSub(null)} />;
@@ -36,6 +38,8 @@ export function Insights({ p, snapshots, days, doses, products, sex, notes, onOp
   return (
     <main class="screen" aria-label={t.insights.title}>
       <h1 class="title" style={{ marginTop: '8px' }}>{t.insights.title}</h1>
+
+      {top}
 
       <section class="card">
         <h2 class="h2">{t.insights.cycleLengths}</h2>
@@ -94,6 +98,8 @@ export function Insights({ p, snapshots, days, doses, products, sex, notes, onOp
         <div class="list-row" style={{ borderBottom: 0 }}><span>{t.insights.accuracy}</span><strong>{avgErr !== undefined ? t.insights.accuracyVal(avgErr) : '–'}</strong></div>
         {p.lastStart && <p class="disclaimer">Current cycle started {fmtShort(p.lastStart)}.</p>}
       </section>
+
+      {bottom}
 
       <p class="small">{usable < 2 ? t.insights.needMore(2 - usable) : t.insights.aiSoon}</p>
     </main>

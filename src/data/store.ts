@@ -10,6 +10,7 @@ import {
   type NoteState,
   type DeviceInfo,
   type Envelope,
+  type Insight,
   type PredictionSnapshot,
   type Profile,
   type RecordMap,
@@ -36,6 +37,7 @@ export interface State {
   customProducts: Product[];
   noteStates: NoteState[];
   devices: DeviceInfo[];
+  insights: Insight[];
 }
 
 type Listener = () => void;
@@ -53,6 +55,7 @@ export class Store {
     customProducts: [],
     noteStates: [],
     devices: [],
+    insights: [],
   };
   private listeners = new Set<Listener>();
   /** fired after every change made on this device (not after applying synced records) */
@@ -83,6 +86,7 @@ export class Store {
     const customProducts: Product[] = [];
     const noteStates: NoteState[] = [];
     const devices: DeviceInfo[] = [];
+    const insights: Insight[] = [];
     let profile: Profile = { lifeStage: 'cycling' };
     let settings: Settings = DEFAULT_SETTINGS;
     for (const e of this.envelopes.values()) {
@@ -98,12 +102,14 @@ export class Store {
         case 'product': customProducts.push(e.data as Product); break;
         case 'noteState': noteStates.push(e.data as NoteState); break;
         case 'device': devices.push(e.data as DeviceInfo); break;
+        case 'insight': insights.push(e.data as Insight); break;
       }
     }
     predictions.sort((a, b) => a.fromStart.localeCompare(b.fromStart));
     sex.sort((a, b) => a.date.localeCompare(b.date));
     doses.sort((a, b) => a.time - b.time);
-    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts, noteStates, devices };
+    insights.sort((a, b) => a.createdAt - b.createdAt);
+    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts, noteStates, devices, insights };
     this.listeners.forEach((l) => l());
   }
 
@@ -221,6 +227,11 @@ export class Store {
 
   async dismissNote(noteId: string, evidence: ISODate): Promise<void> {
     await this.write(await this.idFor(`note:${noteId}`), 'noteState', { noteId, evidence, dismissedAt: Date.now() });
+  }
+
+  /** One record per key, so iPhone and iPad writing the same cycle's analysis end up with one. */
+  async saveInsight(i: Insight): Promise<void> {
+    await this.write(await this.idFor(`insight:${i.key}`), 'insight', i);
   }
 
   async answerMissedLog(cycleStart: ISODate): Promise<void> {

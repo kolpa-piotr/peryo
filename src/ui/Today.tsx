@@ -7,6 +7,7 @@ import type { HealthNote } from '../engine/health';
 import { HealthNoteCard } from './Safety';
 import { t } from '../strings';
 import { IconEgg } from './icons';
+import type { ComponentChildren } from 'preact';
 
 interface Props {
   p: Prediction;
@@ -20,9 +21,11 @@ interface Props {
   onPainkillers: () => void;
   note?: HealthNote;
   onOpenNote: (n: HealthNote) => void;
+  /** Today & tomorrow outlook (phase 6) */
+  outlook?: ComponentChildren;
 }
 
-export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote }: Props) {
+export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote, outlook }: Props) {
   // One prompt at a time: a "worth checking" note beats the missed-log question, which beats an info note
   const showNote = note && (note.level === 'check' || !p.missedLogQuestion);
   const showPhases = track.phases;
@@ -126,6 +129,8 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
           )}
         </div>
       )}
+
+      {p.status === 'ok' && outlook}
 
       <p class="disclaimer">{t.disclaimer}</p>
     </main>

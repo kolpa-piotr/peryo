@@ -5,7 +5,17 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 **Not a medical device and not contraception.**
 
-## Status: Phase 5 – Sync ✅
+## Status: Phase 6 – Forecasts + AI explanations ✅
+
+Phase 6 adds code-computed forecasts (`src/engine/forecast.ts`: next 6 periods with widening ranges, a 30-day
+symptom chart from her own past cycles, Today & tomorrow, a plan-ahead list) and AI explanations
+(`src/ai/`). The AI runs on Cloudflare Workers AI (`@cf/openai/gpt-oss-120b`) through `POST /v1/ai/:vault` on the
+sync Worker — no extra account or key; zero data retention. It gets de-identified facts only (no dates, names or
+medicine names), every answer passes a checker (numbers must come from cited facts; no medicines, doses,
+conditions, "safe days" or certainty words), else a fixed fallback is shown. Caps: 20 calls/day per vault,
+300/month in total.
+
+## Phase 5 – Sync ✅
 
 Phase 5 added the Cloudflare Worker sync relay (`worker/`), encrypted snapshot sync with record-by-record
 and field-by-field merging (`src/data/sync.ts`, `merge.ts`), QR pairing for the iPad (key shown for 60 s,

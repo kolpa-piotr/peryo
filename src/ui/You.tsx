@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { Store } from '../data/store';
-import type { LifeStage, Profile, Settings } from '../data/types';
+import { DEFAULT_AI_SHARING, type AiSharing, type LifeStage, type Profile, type Settings } from '../data/types';
 import { DEFAULT_MY_MEDICINES, INGREDIENT_NAMES, type Ingredient, type Product, type Unit } from '../data/products';
 import { randomId } from '../data/crypto';
 import type { DayLog, DeviceInfo } from '../data/types';
@@ -86,6 +86,25 @@ export function You({ store, sync, profile, settings, products, devices, days, o
           ))}
         </div>
       </section>
+
+      {settings.track.aiTips && (
+        <section class="card">
+          <h2 class="h2">{t.ai.settingsTitle}</h2>
+          <p class="small">{t.ai.settingsSub}</p>
+          <div>
+            {(Object.keys(DEFAULT_AI_SHARING) as (keyof AiSharing)[]).map((k) => {
+              const cur = settings.ai ?? DEFAULT_AI_SHARING;
+              return (
+                <div class="toggle" key={k}>
+                  <div><strong>{t.ai.share[k][0]}</strong><div class="sub">{t.ai.share[k][1]}</div></div>
+                  <button class="switch" role="switch" aria-checked={cur[k]} aria-label={`${t.ai.settingsTitle}: ${t.ai.share[k][0]}`}
+                    onClick={() => store.saveSettings({ ...settings, ai: { ...cur, [k]: !cur[k] } })} />
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {settings.track.painkillers && (
         <section class="card">

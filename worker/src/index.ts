@@ -11,7 +11,13 @@
  *
  * Rules: CORS only for the app's origin · Bearer token checked against a stored SHA-256 hash ·
  * at most MAX_VAULTS vaults · 4 MB cap · request bodies are never logged · no-store responses.
- * Phase 6 adds the AI proxy and phase 7 the widget blob to this same Worker.
+ *
+ *   POST   /v1/ai/:id      { kind, system, user, schema }   AI proxy (phase 6)
+ *
+ * AI runs on Cloudflare Workers AI (models served on Cloudflare's own GPUs, "@cf/…" only): zero data
+ * retention and no training on inputs per Cloudflare's Workers AI terms. Only a device that holds a vault's
+ * token can use it; per-vault daily and global monthly call caps; prompts and answers are never logged.
+ * Phase 7 adds the widget blob to this same Worker.
  */
 
 export interface KV {
@@ -20,10 +26,45 @@ export interface KV {
   delete(key: string): Promise<void>;
 }
 
+export interface AiBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface Env {
   VAULT: KV;
   ALLOWED_ORIGIN: string;
   MAX_VAULTS?: string;
+  AI?: AiBinding;
+  AI_MODEL?: string;
+  AI_DAILY_LIMIT?: string;
+  AI_MONTHLY_LIMIT?: string;
+}
+
+const AI_KINDS: Record<string, { maxTokens: number }> = {
+  analysis: { maxTokens: 4000 },
+  tip: { maxTokens: 1200 },
+  ask: { maxTokens: 1800 },
+};
+const AI_MAX_BYTES = 400 * 1024;
+
+/** Pull the generated text out of any of the response shapes Workers AI uses. */
+export function aiText(r: unknown): string {
+  if (typeof r === 'string') return r;
+  const o = r as Record<string, any>;
+  if (typeof o?.response === 'string') return o.response;
+  if (o?.response && typeof o.response === 'object') return JSON.stringify(o.response);
+  const c = o?.choices?.[0]?.message?.content;
+  if (typeof c === 'string') return c;
+  if (Array.isArray(o?.output)) {
+    const parts: string[] = [];
+    for (const item of o.output) {
+      if (item?.type !== 'message') continue;
+      for (const ct of item.content ?? []) if (typeof ct?.text === 'string') parts.push(ct.text);
+    }
+    if (parts.length) return parts.join('');
+  }
+  if (typeof o?.output_text === 'string') return o.output_text;
+  return '';
 }
 
 interface Stored {
@@ -54,7 +95,7 @@ function cors(env: Env, origin: string | null): Record<string, string> {
   if (!origin || origin !== env.ALLOWED_ORIGIN) return {};
   return {
     'Access-Control-Allow-Origin': origin,
-    'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -81,9 +122,10 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   // Browsers must come from the app; everything else is refused (the token check below still applies).
   if (origin && origin !== env.ALLOWED_ORIGIN) return json({ error: 'origin' }, 403, {});
 
-  if (url.pathname === '/v1/health') return json({ ok: true }, 200, h);
+  if (url.pathname === '/v1/health') return json({ ok: true, ai: !!env.AI }, 200, h);
 
-  const m = url.pathname.match(/^\/v1\/vault\/([^/]+)$/);
+  const ai = url.pathname.match(/^\/v1\/ai\/([^/]+)$/);
+  const m = ai ?? url.pathname.match(/^\/v1\/vault\/([^/]+)$/);
   if (!m || !ID_RE.test(m[1])) return json({ error: 'not_found' }, 404, h);
   const id = m[1];
   const key = `vault:${id}`;
@@ -96,6 +138,45 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   const raw = await env.VAULT.get(key);
   const cur: Stored | null = raw ? JSON.parse(raw) : null;
   if (cur && !sameHex(cur.h, th)) return json({ error: 'auth' }, 401, h);
+
+  if (ai) {
+    if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
+    // Only a paired device of an existing vault may use the AI
+    if (!cur || cur.deleted) return json({ error: 'auth' }, 401, h);
+    if (!env.AI) return json({ error: 'ai_unavailable' }, 503, h);
+    const text = await req.text();
+    if (text.length > AI_MAX_BYTES) return json({ error: 'too_large' }, 413, h);
+    let body: { kind?: unknown; system?: unknown; user?: unknown; schema?: unknown };
+    try { body = JSON.parse(text); } catch { return json({ error: 'bad_request' }, 400, h); }
+    const kind = typeof body.kind === 'string' ? AI_KINDS[body.kind] : undefined;
+    if (!kind || typeof body.system !== 'string' || typeof body.user !== 'string') return json({ error: 'bad_request' }, 400, h);
+
+    // Caps: per vault per day, and for the whole Worker per month
+    const now = new Date();
+    const dayKey = `ai:d:${id}:${now.toISOString().slice(0, 10)}`;
+    const monthKey = `ai:m:${now.toISOString().slice(0, 7)}`;
+    const dayCount = Number((await env.VAULT.get(dayKey)) ?? '0');
+    const monthCount = Number((await env.VAULT.get(monthKey)) ?? '0');
+    if (dayCount >= Number(env.AI_DAILY_LIMIT ?? '20')) return json({ error: 'daily_limit' }, 429, h);
+    if (monthCount >= Number(env.AI_MONTHLY_LIMIT ?? '300')) return json({ error: 'monthly_limit' }, 429, h);
+    await env.VAULT.put(dayKey, String(dayCount + 1), { expirationTtl: 2 * 24 * 3600 });
+    await env.VAULT.put(monthKey, String(monthCount + 1), { expirationTtl: 40 * 24 * 3600 });
+
+    const model = env.AI_MODEL ?? '@cf/openai/gpt-oss-120b';
+    if (!model.startsWith('@cf/')) return json({ error: 'model' }, 500, h); // Cloudflare-hosted models only
+    const messages = [{ role: 'system', content: body.system }, { role: 'user', content: body.user }];
+    let out = '';
+    try {
+      const withSchema = body.schema && typeof body.schema === 'object'
+        ? { response_format: { type: 'json_schema', json_schema: body.schema } } : {};
+      out = aiText(await env.AI.run(model, { messages, max_tokens: kind.maxTokens, ...withSchema }));
+    } catch {
+      // Some models reject a schema they can't meet — ask again for plain JSON text
+      try { out = aiText(await env.AI.run(model, { messages, max_tokens: kind.maxTokens })); } catch { out = ''; }
+    }
+    if (!out) return json({ error: 'ai_failed' }, 502, h);
+    return json({ text: out, model }, 200, h);
+  }
 
   if (req.method === 'GET') {
     if (!cur) return json({ error: 'not_found' }, 404, h);

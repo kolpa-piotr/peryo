@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { addDays, addMonths, daysInMonth, fmtMonth, startOfMonth, today as todayISO, weekdayMon, WEEKDAY_LABELS, type ISODate } from '../lib/dates';
 import type { DayLog, SexLog } from '../data/types';
 import type { Prediction } from '../engine/predict';
+import { forecastCycles } from '../engine/forecast';
 import { t } from '../strings';
 import { IconChevron } from './icons';
 
@@ -18,20 +19,26 @@ export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
   const sexDays = new Set(sex.filter((x) => x.kind !== 'none').map((x) => x.date));
   const [month, setMonth] = useState(startOfMonth(now));
 
-  // Estimates: next period (dashed), fertile days (light blue), egg release (ringed). Only from today on.
+  // Estimates for the next 6 cycles: periods (dashed; later ones fainter), fertile days (light blue), egg release (ringed)
   const predicted = new Set<ISODate>();
+  const far = new Set<ISODate>();
   const fertile = new Set<ISODate>();
-  if (p.status === 'ok' && p.nextStart) {
-    const from = p.lateByDays ? addDays(now, 1) : p.nextStart;
+  const eggs = new Set<ISODate>();
+  for (const f of forecastCycles(p, now, 6)) {
     for (let i = 0; i < p.periodLength; i++) {
-      const d = addDays(from, i);
-      if (d > now) predicted.add(d);
+      const d = addDays(f.start, i);
+      if (d > now) (f.k === 1 ? predicted : far).add(d);
     }
-    if (showPhases && p.fertileStart && p.fertileEnd) {
-      for (let d = p.fertileStart; d <= p.fertileEnd; d = addDays(d, 1)) if (d >= now) fertile.add(d);
+    if (showPhases && f.fertileStart && f.fertileEnd) {
+      for (let d = f.fertileStart; d <= f.fertileEnd; d = addDays(d, 1)) if (d >= now) fertile.add(d);
     }
+    if (showPhases && f.eggRelease && f.eggRelease >= now) eggs.add(f.eggRelease);
   }
-  const egg = showPhases && p.eggRelease && p.eggRelease >= now ? p.eggRelease : undefined;
+  // This cycle's fertile window / egg release come from the live prediction (tests and discharge can move them)
+  if (showPhases && p.fertileStart && p.fertileEnd) {
+    for (let d = p.fertileStart; d <= p.fertileEnd; d = addDays(d, 1)) if (d >= now) fertile.add(d);
+  }
+  if (showPhases && p.eggRelease && p.eggRelease >= now) eggs.add(p.eggRelease);
 
   const lead = weekdayMon(month);
   const n = daysInMonth(month);
@@ -55,8 +62,9 @@ export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
           if (log?.flow === 'light' || log?.flow === 'medium' || log?.flow === 'heavy') { cls.push('period'); desc.push(`${t.flow[log.flow]} flow`); }
           else if (log?.flow === 'spotting') { cls.push('spot'); desc.push(t.flow.spotting); }
           else if (predicted.has(d)) { cls.push('pred'); desc.push(t.calendar.legendPred); }
+          else if (far.has(d)) { cls.push('pred', 'far'); desc.push(t.calendar.legendFar); }
           else if (fertile.has(d)) { cls.push('fertile'); desc.push(t.calendar.legendFertile); }
-          if (d === egg) { cls.push('egg'); desc.push(t.calendar.legendEgg); }
+          if (eggs.has(d)) { cls.push('egg'); desc.push(t.calendar.legendEgg); }
           if (log?.checkInDone) desc.push(t.day.checkInDone);
           if (sexDays.has(d)) desc.push(t.day.sexEntry);
           if (d === now) cls.push('today');
@@ -80,6 +88,7 @@ export function Calendar({ days, sex, p, showPhases, onPick }: Props) {
       <div class="legend">
         <span><i class="sw" style={{ background: 'var(--pink)' }} />{t.calendar.legendPeriod}</span>
         <span><i class="sw" style={{ border: '2px dashed var(--deep-pink)' }} />{t.calendar.legendPred}</span>
+        <span><i class="sw" style={{ border: '2px dotted var(--deep-pink)', opacity: 0.6 }} />{t.calendar.legendFar}</span>
         {showPhases && <span><i class="sw" style={{ background: 'var(--blue-soft)' }} />{t.calendar.legendFertile}</span>}
         {showPhases && <span><i class="sw" style={{ boxShadow: 'inset 0 0 0 2px var(--slate)' }} />{t.calendar.legendEgg}</span>}
         <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--forest)' }} />{t.day.checkInDone}</span>
