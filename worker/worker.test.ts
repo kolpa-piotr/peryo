@@ -114,7 +114,7 @@ describe('AI proxy', () => {
     await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
     const ok = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body }), env);
     expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ text: '{"ok":true}', model: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' });
+    expect(await ok.json()).toEqual({ text: '{"ok":true}', model: '@cf/openai/gpt-oss-120b' });
   });
 
   it('sends the schema, and retries without it if the model refuses', async () => {
@@ -125,6 +125,14 @@ describe('AI proxy', () => {
     expect((await r.json()).text).toBe('{"a":1}');
     expect(calls[0].response_format).toBeDefined();
     expect(calls[1].response_format).toBeUndefined();
+  });
+
+  it('Ask Peryo uses the fast model without strict JSON mode', async () => {
+    const { env, calls } = withAI({ response: '{"answer":"a","facts":[],"outOfScope":false}' });
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    const r = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body: { ...body, kind: 'ask' } }), env);
+    expect((await r.json()).model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    expect(calls[0].response_format).toBeUndefined();
   });
 
   it('enforces the daily cap per vault', async () => {

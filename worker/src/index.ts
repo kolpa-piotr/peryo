@@ -36,14 +36,16 @@ export interface Env {
   MAX_VAULTS?: string;
   AI?: AiBinding;
   AI_MODEL?: string;
+  AI_MODEL_FAST?: string;
   AI_DAILY_LIMIT?: string;
   AI_MONTHLY_LIMIT?: string;
 }
 
-const AI_KINDS: Record<string, { maxTokens: number }> = {
-  brief: { maxTokens: 300 },
-  tip: { maxTokens: 200 },
-  ask: { maxTokens: 400 },
+// brief/tip run in the background (quality model, time doesn't matter); ask is interactive (fast model)
+const AI_KINDS: Record<string, { maxTokens: number; fast: boolean }> = {
+  brief: { maxTokens: 1500, fast: false },
+  tip: { maxTokens: 1200, fast: false },
+  ask: { maxTokens: 400, fast: true },
 };
 const AI_MAX_BYTES = 400 * 1024;
 
@@ -162,12 +164,15 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     await env.VAULT.put(dayKey, String(dayCount + 1), { expirationTtl: 2 * 24 * 3600 });
     await env.VAULT.put(monthKey, String(monthCount + 1), { expirationTtl: 40 * 24 * 3600 });
 
-    const model = env.AI_MODEL ?? '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+    const model = kind.fast
+      ? env.AI_MODEL_FAST ?? '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+      : env.AI_MODEL ?? '@cf/openai/gpt-oss-120b';
     if (!model.startsWith('@cf/')) return json({ error: 'model' }, 500, h); // Cloudflare-hosted models only
     const messages = [{ role: 'system', content: body.system }, { role: 'user', content: body.user }];
     let out = '';
     try {
-      const withSchema = body.schema && typeof body.schema === 'object'
+      // Strict JSON mode makes the fast model terse and odd, so it gets plain instructions + our parser instead
+      const withSchema = body.schema && typeof body.schema === 'object' && !kind.fast
         ? { response_format: { type: 'json_schema', json_schema: body.schema } } : {};
       out = aiText(await env.AI.run(model, { messages, max_tokens: kind.maxTokens, ...withSchema }));
     } catch {

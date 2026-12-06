@@ -9,7 +9,7 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 Phase 6 adds code-computed forecasts (`src/engine/forecast.ts`: next 6 periods with widening ranges, a 30-day
 symptom chart from her own past cycles, Today & tomorrow, a plan-ahead list) and AI explanations
-(`src/ai/`). The AI runs on Cloudflare Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, one-sentence replies) through `POST /v1/ai/:vault` on the
+(`src/ai/`). The AI runs on Cloudflare Workers AI (`@cf/openai/gpt-oss-120b` for the background lines, `@cf/meta/llama-3.3-70b-instruct-fp8-fast` for Ask Peryo) through `POST /v1/ai/:vault` on the
 sync Worker — no extra account or key; zero data retention. It gets de-identified facts only (no dates, names or
 medicine names), every answer passes a checker (numbers must come from cited facts; no medicines, doses,
 conditions, "safe days" or certainty words), else a fixed fallback is shown. Caps: 20 calls/day per vault,
