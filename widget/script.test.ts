@@ -30,7 +30,7 @@ function node(kind: string): N {
 }
 const texts = (n: N): string[] => [...(n.text !== undefined ? [n.text] : []), ...n.children.flatMap(texts)];
 
-function setup(opts: { family?: string; inWidget?: boolean; blob?: WidgetBlob | null; codeSaved?: boolean; online?: boolean }) {
+function setup(opts: { family?: string; inWidget?: boolean; blob?: WidgetBlob | null; codeSaved?: boolean; online?: boolean; glance?: boolean }) {
   const key = nacl.randomBytes(32);
   const server = 'https://peryo-sync.test.workers.dev';
   const keychain = new Map<string, string>();
@@ -55,8 +55,12 @@ function setup(opts: { family?: string; inWidget?: boolean; blob?: WidgetBlob | 
   g.Notification = class { identifier = ''; title = ''; threadIdentifier = ''; setTriggerDate() {} async schedule() { scheduled.push({ id: this.identifier, title: this.title }); }
     static async allPending() { return []; } static removePending() {} };
   g.Alert = class { title = ''; message = ''; addTextField() {} addAction() {} addCancelAction() {} textFieldValue() { return ''; } async present() { return -1; } };
-  g.Safari = { open() {} };
-  return { scheduled, widget: () => widget!, files };
+  g.Safari = { open() { throw new Error('should never open Safari'); } };
+  const html: string[] = [];
+  g.WebView = class { async loadHTML(h: string) { html.push(h); } async present() {} };
+  g.args = { queryParameters: opts.glance ? { glance: '1' } : {} };
+  g.Script.name = () => 'Peryo';
+  return { scheduled, widget: () => widget!, files, html };
 }
 
 async function run() {
@@ -110,6 +114,20 @@ describe('Scriptable widget (mocked)', () => {
     const none = setup({ codeSaved: false, blob: blob() });
     await run();
     expect(texts(none.widget()).join(' ')).toMatch(/Tap to set up/);
+  });
+
+  it('tapping opens Today at a glance inside Scriptable, never Safari', async () => {
+    const env = setup({ blob: blob() });
+    await run();
+    expect((env.widget() as any).url).toBe('scriptable:///run/Peryo?glance=1');
+    const g = setup({ inWidget: false, glance: true, blob: blob({ egg: plusDays(today, 2), prep: [{ title: 'Egg release likely in about 2 days', when: '7–9 Dec', ai: 'Heat helped your twinges before.', items: ['Heat and gentle movement help twinges.'] }] }) });
+    await run();
+    const h = g.html.join('');
+    expect(h).toMatch(/Day 21/);
+    expect(h).toMatch(/Next period in ~8 days/);
+    expect(h).toMatch(/Egg release likely in ~2 days/);
+    expect(h).toMatch(/Heat helped your twinges before/);
+    expect(h).toMatch(/Heat and gentle movement help twinges/);
   });
 
   it('the in-app menu runs without crashing', async () => {

@@ -22,6 +22,10 @@ export interface WidgetBlob {
   missedLog?: boolean;
   news?: { id: string; at: number }; // newest AI line, for "Something new in Insights"
   remind: { checkIn: string | null; soon: boolean; missed: boolean; news: boolean };
+  /** estimated egg release (not on hormonal contraception) — for the glance view and a heads-up the day before */
+  egg?: string;
+  /** "Get ready" advice, shown only inside Scriptable when she taps the widget (never on the home screen) */
+  prep?: { title: string; when: string; ai?: string; items: string[] }[];
 }
 
 /* ── encoding (no TextEncoder / atob in Scriptable) ── */
@@ -177,6 +181,11 @@ export function plan(b: WidgetBlob | null, now: Date, lastNewsId?: string): Remi
     const d = plusDays(b.rangeStart, -1);
     const when = at(d, '09:00');
     if (when > now && dayDiff(today, d) <= 7) out.push({ id: `peryo-soon-${d}`, title: REMINDER_TEXT.soon, at: when });
+  }
+  if (b.remind.soon && !b.paused && b.egg) {
+    const d = plusDays(b.egg, -2); // the day before the possibly uncomfortable days start
+    const when = at(d, '09:00');
+    if (when > now && dayDiff(today, d) <= 7) out.push({ id: `peryo-egg-${d}`, title: REMINDER_TEXT.soon, at: when });
   }
   if (b.remind.missed && b.missedLog) {
     let when = at(today, '10:00');

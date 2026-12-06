@@ -4,6 +4,7 @@
  */
 import { addDays, type ISODate } from '../lib/dates';
 import type { Prediction } from '../engine/predict';
+import type { PrepCard } from '../engine/prep';
 import type { DayLog, Insight, WidgetSettings } from '../data/types';
 import { deriveSyncIdentity } from '../data/crypto';
 import { WORKER_URL } from '../data/sync';
@@ -11,7 +12,7 @@ import { fromB64, sealWidget, widgetId, type WidgetBlob } from './shared';
 
 export const APP_URL = 'https://kolpa-piotr.github.io/peryo/';
 
-export function buildBlob(p: Prediction, days: Map<ISODate, DayLog>, w: WidgetSettings, insights: Insight[], today: ISODate, now = Date.now()): WidgetBlob {
+export function buildBlob(p: Prediction, days: Map<ISODate, DayLog>, w: WidgetSettings, insights: Insight[], today: ISODate, now = Date.now(), prep: PrepCard[] = []): WidgetBlob {
   const checkIns: string[] = [];
   for (let i = -2; i <= 0; i++) { const d = addDays(today, i); if (days.get(d)?.checkInDone) checkIns.push(d); }
   const latest = [...insights].filter((i) => i.kind === 'brief' && i.source === 'ai').sort((a, b) => b.createdAt - a.createdAt)[0];
@@ -30,6 +31,12 @@ export function buildBlob(p: Prediction, days: Map<ISODate, DayLog>, w: WidgetSe
     missedLog: !!p.missedLogQuestion || undefined,
     news: latest ? { id: latest.key, at: latest.createdAt } : undefined,
     remind: { checkIn: w.checkInTime, soon: w.soon, missed: w.missed, news: w.news },
+    egg: ok && !p.hideFertility ? p.eggRelease : undefined,
+    prep: prep.length ? prep.slice(0, 2).map((c) => ({
+      title: c.title, when: c.when,
+      ai: ((insights.find((i) => i.key === c.key && i.source === 'ai')?.body as { text?: string } | undefined)?.text) || undefined,
+      items: c.items.slice(0, 5).map((it) => it.text),
+    })) : undefined,
   };
 }
 

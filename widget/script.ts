@@ -7,11 +7,11 @@
  * - Draws home-screen and lock-screen widgets with neutral words only.
  * - Schedules the next 7 days of local reminders (neutral text, never medication).
  */
-import { inWords, shortWords, localISO, openWidget, parseWidgetCode, plan, view, widgetId, type WidgetBlob, type WidgetView } from '../src/widget/shared';
+import { dayDiff, inWords, shortWords, localISO, openWidget, parseWidgetCode, plan, view, widgetId, type WidgetBlob, type WidgetView } from '../src/widget/shared';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare const config: any, args: any, Keychain: any, Request: any, ListWidget: any, Color: any, Font: any, Script: any,
-  Alert: any, Notification: any, FileManager: any, DrawContext: any, Size: any, Path: any, Point: any, Rect: any, Safari: any;
+  Alert: any, Notification: any, FileManager: any, DrawContext: any, Size: any, Path: any, Point: any, Rect: any, Safari: any, WebView: any;
 
 const KEY = 'peryo.code';
 const NEWS = 'peryo.news';
@@ -75,12 +75,71 @@ async function scheduleReminders(b: WidgetBlob | null): Promise<number> {
     n.identifier = r.id;
     n.threadIdentifier = 'peryo';
     n.title = r.title;
-    n.openURL = b?.app;
+    n.openURL = glanceURL();
     n.setTriggerDate(r.at);
     await n.schedule();
   }
   if (b?.news && list.some((r) => r.id.startsWith('peryo-news'))) Keychain.set(NEWS, b.news.id);
   return list.length;
+}
+
+/** Tapping the widget or a reminder runs this script in Scriptable and shows "Today at a glance".
+ *  (iOS doesn't let anything open a home-screen web app, and Safari has none of her data.) */
+function glanceURL(): string {
+  let name = 'Peryo';
+  try { name = Script.name() || name; } catch { /* tests */ }
+  return `scriptable:///run/${encodeURIComponent(name)}?glance=1`;
+}
+
+const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+
+/** HTML for the in-Scriptable glance view: plain words are fine here, it's inside her own app. */
+export function glanceHTML(v: WidgetView, b: WidgetBlob | null, today: string): string {
+  const head = v.cycleDay ? `Day ${v.cycleDay}` : 'Peryo';
+  const next = v.daysToNext === undefined ? '' : v.daysToNext <= 0 ? 'Period could start any day' : `Next period ${inWords(v.daysToNext)}`;
+  let egg = '';
+  if (b?.egg) {
+    const n = dayDiff(today, b.egg);
+    if (n >= -1 && n <= 10) egg = n > 1 ? `Egg release likely in ~${n} days` : n === 1 ? 'Egg release likely tomorrow' : n === 0 ? 'Egg release likely today' : 'Egg likely travelling today';
+  }
+  const prep = (b?.prep ?? []).map((c) => `
+    <section class="card"><div class="top"><b>Get ready</b><span>${esc(c.when)}</span></div>
+      <h2>${esc(c.title)}</h2>
+      ${c.ai ? `<p class="ai">✦ ${esc(c.ai)}</p>` : ''}
+      <ul>${c.items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul></section>`).join('');
+  const checked = b?.checkIns.includes(today);
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:17px/1.45 -apple-system,system-ui,sans-serif;background:#faf7f2;color:#1b1a19;padding:18px 18px 40px}
+@media(prefers-color-scheme:dark){body{background:#1b1a19;color:#f5f1ea}.card{background:#2a2826!important}li::before{background:#ff8ad0!important}}
+.hero{background:#ff8ad0;color:#1b1a19;border-radius:34px 42px 30px 44px/42px 30px 44px 34px;padding:20px 22px;position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;right:-30px;top:-36px;width:120px;height:110px;border-radius:58% 42% 63% 37%/45% 58% 42% 55%;background:rgba(255,255,255,.3)}
+.hero h1{margin:0;font-size:44px;line-height:1;font-weight:900;letter-spacing:-1px}
+.hero p{margin:6px 0 0;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{border-radius:999px;padding:7px 12px;font-size:14px;font-weight:800;background:#e7edf6;color:#1b1a19}
+.chip.ok{background:#2f6b57;color:#fff}
+.card{background:#f0ebe4;border-radius:30px 38px 32px 42px/38px 30px 42px 32px;padding:16px 18px;margin:12px 0}
+.top{display:flex;justify-content:space-between;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#c2257e}
+.top span{color:inherit;opacity:.8}
+h2{margin:6px 0 8px;font-size:22px;line-height:1.15}
+.ai{font-weight:700;margin:0 0 8px}
+ul{margin:0;padding:0;list-style:none}li{position:relative;padding-left:20px;margin:8px 0;font-weight:600}
+li::before{content:'';position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:55% 45% 50% 50%;background:#c2257e}
+.foot{margin-top:18px;font-size:14px;opacity:.7}
+</style></head><body>
+<div class="hero"><h1>${esc(head)}</h1>${next ? `<p>${esc(next)}</p>` : ''}</div>
+<div class="chips">${egg ? `<span class="chip">${esc(egg)}</span>` : ''}<span class="chip ${checked ? 'ok' : ''}">${checked ? '✓ Checked in today' : 'Not checked in yet today'}</span></div>
+${prep || (b ? '' : '<p>Open Peryo once with sync on so the widget gets your data.</p>')}
+<p class="foot">To log or check in, open Peryo from your home screen. This view is read-only.</p>
+</body></html>`;
+}
+
+async function showGlance(v: WidgetView, b: WidgetBlob | null, today: string): Promise<void> {
+  const wv = new WebView();
+  await wv.loadHTML(glanceHTML(v, b, today));
+  await wv.present(false);
 }
 
 /* ── drawing ── */
@@ -127,7 +186,7 @@ function bars(parent: any, v: WidgetView, width: number, height: number) {
 
 function build(v: WidgetView, b: WidgetBlob | null, family: string, hasCode: boolean, stale: boolean): any {
   const w = new ListWidget();
-  if (b?.app) w.url = b.app;
+  w.url = glanceURL();
   w.refreshAfterDate = new Date(Date.now() + 30 * 60_000);
   const day = v.cycleDay ? `Day ${v.cycleDay}` : 'Peryo';
   const when = v.cycleDay ? inWords(v.daysToNext) : !hasCode ? 'Tap to set up' : b?.paused ? '' : 'Open Peryo';
@@ -214,7 +273,14 @@ async function main(): Promise<void> {
     return;
   }
 
-  // Run inside Scriptable: a small menu
+  // Tapped the widget or a reminder: show today at a glance
+  if (args?.queryParameters?.glance) {
+    await showGlance(v, blob, today);
+    Script.complete();
+    return;
+  }
+
+  // Run inside Scriptable by hand: a small menu
   const a = new Alert();
   a.title = 'Peryo widget';
   a.message = !code ? 'No code saved yet.'
@@ -224,7 +290,7 @@ async function main(): Promise<void> {
   a.addAction('Preview medium');
   a.addAction(code ? 'Change code' : 'Enter code');
   a.addAction('Send a test reminder');
-  if (blob?.app) a.addAction('Open Peryo');
+  a.addAction('Show today');
   a.addCancelAction('Done');
   const i = await a.present();
   if (i === 0) await build(v, blob, 'small', !!code, stale).presentSmall();
@@ -237,7 +303,7 @@ async function main(): Promise<void> {
     n.setTriggerDate(new Date(Date.now() + 10_000));
     await n.schedule();
   }
-  if (i === 4 && blob?.app) Safari.open(blob.app);
+  if (i === 4) await showGlance(v, blob, today);
   Script.complete();
 }
 

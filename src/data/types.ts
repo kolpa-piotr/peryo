@@ -72,7 +72,7 @@ export interface TipBody { text: string; facts: string[] }
 export interface Insight {
   /** 'brief:<cycle start>:<monday>' or 'tip:<monday of the week>' */
   key: string;
-  kind: 'brief' | 'tip';
+  kind: 'brief' | 'tip' | 'prep';
   createdAt: number;
   /** 'ai' = written by the model and passed the checks; 'template' = the fixed fallback */
   source: 'ai' | 'template';
@@ -84,7 +84,7 @@ export interface Insight {
 export const HEAVY_SIGNS = ['hourly', 'double', 'clots', 'leaked'] as const;
 export type HeavySign = (typeof HEAVY_SIGNS)[number];
 
-export const OTHER_PAIN = ['lower_back', 'legs', 'migraine', 'headache', 'bowel', 'urination', 'shoulder_tip', 'one_sided_sudden'] as const;
+export const OTHER_PAIN = ['lower_back', 'legs', 'migraine', 'headache', 'bowel', 'urination', 'shoulder_tip', 'mid_twinge', 'one_sided_sudden'] as const;
 export type OtherPain = (typeof OTHER_PAIN)[number];
 
 export const RELIEF_TRIED = ['heat', 'rest', 'movement', 'painkiller', 'other'] as const;

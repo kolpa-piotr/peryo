@@ -14,6 +14,7 @@ import type { DayLog } from '../data/types';
 import type { Confidence, Cycle, Prediction } from './predict';
 import { lutealLength } from './predict';
 import { isLogged } from './patterns';
+import { eggDiscomfortHistory } from './prep';
 
 export interface CycleForecast {
   k: number; // 1 = next period
@@ -95,6 +96,8 @@ export interface OutlookDay {
   egg: boolean;
   /** the day after egg release: the egg travels down the tube and lives up to about a day [S Wilcox 1995] */
   wander: boolean;
+  /** the day before, of and after egg release: twinges are common; 'yours' when she logged them before */
+  twinge?: 'yours' | 'common';
   chances: Chance[]; // every symptom with enough data, highest first
   coverage: number; // past cycles with a log on the matching day
 }
@@ -119,6 +122,9 @@ export function outlook(p: Prediction, days: Map<ISODate, DayLog>, today: ISODat
     for (const f of fc) { addRange(f.fertileStart, f.fertileEnd); if (f.eggRelease) eggDays.add(f.eggRelease); }
     for (const e of eggDays) wanderDays.add(addDays(e, 1));
   }
+  const twingeKind: 'yours' | 'common' = eggDiscomfortHistory(p, days).hits >= 1 ? 'yours' : 'common';
+  const twingeDays = new Set<ISODate>();
+  for (const e of eggDays) for (let k = -1; k <= 1; k++) twingeDays.add(addDays(e, k));
   const past = p.cycles.filter((c) => !c.missedLogSuspect).slice(-6);
   const L = lutealLength(p.cycleLength);
   const starts = [p.lastStart, ...fc.map((f) => f.start)];
@@ -150,7 +156,7 @@ export function outlook(p: Prediction, days: Map<ISODate, DayLog>, today: ISODat
       chances.sort((a, b) => b.p - a.p);
     }
     const isPeriod = cycleDay <= p.periodLength;
-    out.push({ date, cycleDay, daysToNext, phase, isPeriod, fertile: fertileDays.has(date), egg: eggDays.has(date), wander: !eggDays.has(date) && wanderDays.has(date), chances, coverage: matched.length });
+    out.push({ date, cycleDay, daysToNext, phase, isPeriod, fertile: fertileDays.has(date), egg: eggDays.has(date), wander: !eggDays.has(date) && wanderDays.has(date), twinge: twingeDays.has(date) ? twingeKind : undefined, chances, coverage: matched.length });
   }
   return out;
 }

@@ -476,3 +476,26 @@ h1, h2, h3, p { margin: 0; }
 .lt-l { display: flex; flex-direction: column; gap: 2px; }
 .lt-st { position: static; align-self: flex-start; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--fg); color: var(--bg); }
 .day .eggmk { bottom: 2px; right: 2px; }
+
+/* ── Get ready cards ───────────────────────────────────────── */
+.prep { position: relative; overflow: hidden; isolation: isolate; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+  border-radius: var(--org-a); background: var(--surface); }
+.prep-blob { position: absolute; z-index: -1; right: -28px; top: -30px; width: 110px; height: 96px; border-radius: 60% 40% 55% 45% / 48% 60% 40% 52%; opacity: 0.55; }
+.prep-period .prep-blob { background: var(--pink); }
+.prep-egg .prep-blob { background: var(--blue-soft); }
+.prep-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.prep-k { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.prep-period .prep-k { color: var(--deep-pink); }
+.prep-when { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--bg); }
+.prep-h { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.1; letter-spacing: -0.4px; }
+.prep-ai { display: flex; gap: 8px; font-size: 16px; font-weight: 700; line-height: 1.4; padding: 10px 12px; border-radius: 18px 22px 18px 24px; background: var(--bg); }
+.prep-ai span { color: var(--deep-pink); }
+.prep-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.prep-list li { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.prep-ic { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 55% 45% 50% 50% / 50% 55% 45% 50%; background: var(--bg); color: var(--fg); }
+.prep-list li.yours .prep-ic { background: var(--pink); color: var(--ink); }
+.prep-egg .prep-list li.yours .prep-ic { background: var(--blue-soft); }
+.prep-y { display: inline-block; margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 800; color: var(--deep-pink); }
+.twinge { flex: none; }
+.twinge-line { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.cal-tw { position: absolute; bottom: 3px; left: 4px; display: flex; }

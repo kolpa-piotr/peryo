@@ -82,3 +82,13 @@ export async function askPeryo(call: Caller, facts: Fact[], question: string): P
   if (r.value) return { answer: r.value, ai: true };
   return { answer: { answer: ASK_FALLBACK, facts: [], outOfScope: true }, ai: false, error: r.error };
 }
+
+/** One personal sentence for a "Get ready" card. The card's own items are added as facts. */
+export async function makePrep(call: Caller, facts: Fact[], card: { title: string; items: { text: string }[] }, key: string, now = Date.now()): Promise<Made<TipBody> | null> {
+  const extra: Fact[] = [{ id: `F${facts.length + 1}`, text: `GET READY: ${card.title}.` },
+    ...card.items.map((it, i) => ({ id: `F${facts.length + 2 + i}`, text: it.text }))];
+  const all = [...facts, ...extra];
+  const r = await ask(call, 'prep', all, (o) => checkTip(o, all));
+  if (!r.value) return null;
+  return { insight: { key, kind: 'prep', createdAt: now, source: 'ai', model: r.model, body: r.value } };
+}

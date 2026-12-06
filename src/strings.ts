@@ -112,6 +112,12 @@ export const t = {
     aiSoon: 'Forecasts sharpen with every cycle you log.',
   },
 
+  prep: {
+    kind: { period: 'Get ready · period', egg: 'Get ready · egg release' },
+    yours: 'from your logs',
+    more: (n: number) => `Show ${n} more`,
+    less: 'Show less',
+  },
   certainty: {
     title: 'How sure is this?',
     level: { low: 'Rough guess', medium: 'Fairly sure', high: 'Sure' } satisfies Record<Confidence, string>,
@@ -149,6 +155,11 @@ export const t = {
     periodLikely: 'Period likely',
     eggLikely: 'Egg release likely',
     eggWander: 'Egg travelling',
+    twingeShort: 'may feel a twinge',
+    twinge: {
+      yours: 'You logged discomfort around egg release before — a twinge, bloating or tender breasts may show up again around this day.',
+      common: 'Around egg release many people feel a twinge on one side, mild bloating or tender breasts. If you do, log it and Peryo learns your pattern.',
+    },
     eggExplain: 'After release the egg travels down the tube and lives for up to about a day — that’s the end of the fertile window. An estimate, never contraception.',
     fertileEst: 'Fertile (estimate)',
     keyPeriod: 'period', keyFertile: 'fertile', keyRange: 'likely range',
@@ -224,6 +235,7 @@ export const t = {
     s3btn: 'Copy widget code',
     s4: 'Add the widget',
     s4sub: 'Long-press the home screen (or lock screen) → + → Scriptable → tap the widget → Script: Peryo.',
+    tapNote: 'Tapping the widget shows Today at a glance — your day, next period, egg release and the Get-ready tips. To log, open Peryo from your home screen (iOS doesn’t let widgets open web apps).',
     copied: 'Copied ✓',
     ipad: 'On the iPad, do the same steps — the code is the same.',
     remindersTitle: 'Reminders',
@@ -231,7 +243,7 @@ export const t = {
     rCheckIn: 'Daily check-in',
     rCheckInText: 'Time to check in',
     rCheckInTime: 'Check-in reminder time',
-    rSoon: 'The day before the next one',
+    rSoon: 'Heads-up before the next period and egg release',
     rSoonText: 'Heads-up from Peryo',
     rMissed: 'When a log may be missing',
     rMissedText: 'Quick question for you',
@@ -252,7 +264,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete everything on all your devices and the server? This can’t be undone.',
     deleteConfirm2: 'Really delete everything?',
-    version: 'Peryo 0.7.3 · phase 7',
+    version: 'Peryo 0.7.4 · phase 7',
   },
 
   setup: {
@@ -315,6 +327,7 @@ export const t = {
       bowel: 'With bowel movements',
       urination: 'When peeing',
       shoulder_tip: 'Shoulder tip',
+      mid_twinge: 'Mild twinge on one side (mid-cycle)',
       one_sided_sudden: 'Sudden, on one side',
     } satisfies Record<OtherPain, string>,
     fever: 'Fever',

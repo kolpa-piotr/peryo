@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { EggMark } from './logIcons';
+import { Twinge } from './Forecast';
 import { addDays, addMonths, daysInMonth, fmtMonth, startOfMonth, today as todayISO, weekdayMon, WEEKDAY_LABELS, type ISODate } from '../lib/dates';
 import type { DayLog, SexLog } from '../data/types';
 import type { Prediction } from '../engine/predict';
@@ -47,6 +48,7 @@ export function Calendar({ days, sex, p, showPhases, onPick, outlook, onFuture }
   // the day after release the egg travels down the tube (lives up to about a day)
   const wander = new Set([...eggs].map((e) => addDays(e, 1)).filter((d) => !eggs.has(d)));
 
+  const twinge = new Set((outlook ?? []).filter((o) => o.twinge).map((o) => o.date));
   const lead = weekdayMon(month);
   const n = daysInMonth(month);
   const cells: (ISODate | null)[] = [...Array(lead).fill(null), ...Array.from({ length: n }, (_, i) => addDays(month, i))];
@@ -79,6 +81,7 @@ export function Calendar({ days, sex, p, showPhases, onPick, outlook, onFuture }
           if (d > now) cls.push('future');
           const fk = fcKind.get(d);
           if (d > now && fk === 'light') desc.push(t.forecast.kinds.light);
+          if (d > now && twinge.has(d)) desc.push(t.forecast.twingeShort);
           if (d > now && onFuture) desc.push(t.calendar.tapForecast);
           return (
             <button
@@ -93,6 +96,7 @@ export function Calendar({ days, sex, p, showPhases, onPick, outlook, onFuture }
               {sexDays.has(d) && <span class="mini" aria-hidden="true" />}
               {log?.checkInDone && <span class="ckd" aria-hidden="true" />}
               {d > now && fcKind.get(d) === 'light' && <span class="fcd k-light" aria-hidden="true" />}
+              {d > now && twinge.has(d) && !cls.includes('egg') && !cls.includes('wander') && <span class="cal-tw"><Twinge size={11} /></span>}
             </button>
           );
         })}
@@ -105,6 +109,7 @@ export function Calendar({ days, sex, p, showPhases, onPick, outlook, onFuture }
         {showPhases && <span><i class="sw" style={{ background: 'var(--blue-soft)' }} />{t.calendar.legendFertile}</span>}
         {showPhases && <span><EggMark size={13} />{t.calendar.legendEgg}</span>}
         {showPhases && <span><EggMark wander size={13} />{t.calendar.legendWander}</span>}
+        {showPhases && twinge.size > 0 && <span><Twinge size={13} />{t.forecast.twingeShort}</span>}
         <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--forest)' }} />{t.day.checkInDone}</span>
         {outlook?.some((d) => classify(d).kind === 'light') && <span><i class="bar k-light" />{t.forecast.kinds.light}</span>}
         {sex.length > 0 && <span><i class="sw" style={{ width: '8px', height: '8px', background: 'var(--deep-pink)' }} />{t.day.sexEntry}</span>}

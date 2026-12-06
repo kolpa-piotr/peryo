@@ -73,6 +73,7 @@ export function WidgetSetup({ store, settings, syncOn }: { store: Store; setting
               <span class="st-sub">{t.widget.s4sub}</span>
             </li>
           </ol>
+          <p class="small">{t.widget.tapNote}</p>
           <p class="small">{t.widget.ipad}</p>
 
           <h3 class="h2" style={{ fontSize: '19px', marginTop: '6px' }}>{t.widget.remindersTitle}</h3>

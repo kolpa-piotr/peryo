@@ -4,7 +4,7 @@
  */
 import type { Fact } from './facts';
 
-export type AiKind = 'brief' | 'tip' | 'ask';
+export type AiKind = 'brief' | 'tip' | 'ask' | 'prep';
 
 export const SYSTEM = `You are Peryo, the assistant inside a private period-tracking app used by one person. The app already shows charts and forecasts; you add ONE short, warm line on top. Write in English to her as "you": plain words, no emojis, no lists.
 
@@ -46,6 +46,10 @@ The headline is a short plain sentence about HER cycle (not a topic label). Good
 {"headline": "Tougher days start next week", "text": "Low mood usually comes in the days before your period, and that stretch is close.", "facts": ["F9", "F14"]}
 {"headline": "Your period is due soon", "text": "It usually comes within the next week, so keep pads and heat handy.", "facts": ["F6"]}
 {"headline": "An easy stretch ahead", "text": "The coming days are usually your calmest, a good time for plans.", "facts": ["F13"]}`,
+  prep: `She is getting ready for the event in the GET READY facts. Write ONE practical, personal sentence of advice as JSON: {"text": "max 140 characters, starting with a capital letter", "facts": ["F1"]}
+Build it on what helped HER before or what she usually feels (cite those facts); only if nothing personal is there, give the single most useful everyday step. No medicines, doses or timing. Good examples:
+{"text": "Heat worked best for you last time, so fill the hot-water bottle the evening before day 1.", "facts": ["F21", "F23"]}
+{"text": "Your first day is usually the hardest, so keep Thursday's plans small and have heat ready.", "facts": ["F22"]}`,
   tip: `Write a short heads-up for her next few days as JSON: {"text": "ONE sentence, max 110 characters, starting with a capital letter", "facts": ["F1"]}
 It must be about what is coming for HER, from the facts (period due, tougher or easier days, fertile window, likely symptoms) — not generic wellness advice. Good examples:
 {"text": "Your period is likely within the next week, so keep heat and pads within reach.", "facts": ["F6"]}
@@ -69,5 +73,6 @@ const cites = { type: 'array', items: { type: 'string' } };
 export const SCHEMAS: Record<AiKind, object> = {
   brief: { type: 'object', properties: { headline: { type: 'string' }, text: { type: 'string' }, facts: cites }, required: ['headline', 'text', 'facts'] },
   tip: { type: 'object', properties: { text: { type: 'string' }, facts: cites }, required: ['text', 'facts'] },
+  prep: { type: 'object', properties: { text: { type: 'string' }, facts: cites }, required: ['text', 'facts'] },
   ask: { type: 'object', properties: { answer: { type: 'string' }, facts: cites, outOfScope: { type: 'boolean' } }, required: ['answer', 'facts', 'outOfScope'] },
 };

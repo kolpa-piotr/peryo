@@ -24,9 +24,11 @@ interface Props {
   outlook?: ComponentChildren;
   /** "How sure is this?" strip under the next-period card */
   certainty?: ComponentChildren;
+  /** "Get ready" cards ahead of the period / egg release */
+  prep?: ComponentChildren;
 }
 
-export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote, outlook, certainty }: Props) {
+export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote, outlook, certainty, prep }: Props) {
   // One prompt at a time: a "worth checking" note beats the missed-log question, which beats an info note
   const showNote = note && (note.level === 'check' || !p.missedLogQuestion);
   const showPhases = track.phases;
@@ -104,6 +106,7 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
             </div>
           </button>
           {certainty}
+          {prep}
         </>
       )}
 

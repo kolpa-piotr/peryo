@@ -10,7 +10,9 @@ import { addDays, today as todayISO, weekdayMon, type ISODate } from './lib/date
 import { DEFAULT_AI_SHARING } from './data/types';
 import { outlook as buildOutlook } from './engine/forecast';
 import { buildFacts } from './ai/facts';
-import { askPeryo, makeBrief, makeTip, proxyCaller } from './ai/client';
+import { askPeryo, makeBrief, makePrep, makeTip, proxyCaller } from './ai/client';
+import { prepCards } from './engine/prep';
+import { PrepCards } from './ui/Prep';
 import { matchQuick, quickAnswer } from './ai/quick';
 import { templateBrief, templateTip } from './ai/templates';
 import { AskSheet, BriefCard, SentSheet, TipLine } from './ui/Ai';
@@ -91,6 +93,7 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
   const [asking, setAsking] = useState(false);
   const [fcDay, setFcDay] = useState<ISODate | null>(null);
   const cert = useMemo(() => certainty(p, s.profile), [p, s.profile]);
+  const prep = useMemo(() => prepCards({ p, days: s.days, doses: s.doses, products, today: now, reliefLabels: t.checkin.reliefTried }), [p, s.days, s.doses, products, now]);
   const hormonal = s.profile.lifeStage === 'hormonal_contraception';
   const tried = useRef(new Set<string>());
 
@@ -109,24 +112,29 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
         tried.current.add(tipKey);
         jobs.push(makeTip(call, facts, tipKey).then((r) => { if (r.insight.source === 'ai') return store.saveInsight(r.insight); }));
       }
+      for (const c of prep) {
+        if (s.insights.some((i) => i.key === c.key) || tried.current.has(c.key)) continue;
+        tried.current.add(c.key);
+        jobs.push(makePrep(call, facts, c, c.key).then((r) => { if (r) return store.saveInsight(r.insight); }));
+      }
       await Promise.allSettled(jobs);
     }, 3000); // let the first sync land, so iPhone and iPad don't both write the same week
     return () => clearTimeout(timer);
-  }, [aiOn, briefKey, tipKey, p.status]);
+  }, [aiOn, briefKey, tipKey, p.status, prep.map((c) => c.key).join()]);
 
   // Phase 7: keep the widget's encrypted summary current (only when something it shows changed)
   const widgetSent = useRef('');
   useEffect(() => {
     const w = s.settings.widget;
     if (!w || !sync.status.enabled || !s.ready) return;
-    const blob = buildBlob(p, s.days, w, s.insights, now);
+    const blob = buildBlob(p, s.days, w, s.insights, now, Date.now(), prep);
     const sig = JSON.stringify({ ...blob, made: 0 });
     if (sig === widgetSent.current) return;
     const timer = setTimeout(async () => {
       if (await uploadWidget(store.keys.dataKey, w, blob)) widgetSent.current = sig;
     }, 2000);
     return () => clearTimeout(timer);
-  }, [p, s.days, s.settings.widget, s.insights, now, sync.status.enabled, s.ready]);
+  }, [p, s.days, s.settings.widget, s.insights, now, sync.status.enabled, s.ready, prep]);
 
   const quickIn = { p, days: s.days, doses: s.doses, products, profile: s.profile, outlook: o, today: now };
   const onAsk = async (q: string) => {
@@ -178,6 +186,7 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
           onOpenNote={(n) => setOpenNote(n)}
           onPainkillers={() => setSheet({ date: now, view: s.doses.length ? 'pkStatus' : 'painkiller' })}
           certainty={cert ? <CertaintyStrip c={cert} hormonal={hormonal} /> : undefined}
+          prep={<PrepCards cards={prep} ai={(k) => (aiOn ? s.insights.find((i) => i.key === k) : undefined)} />}
           outlook={<WeekStrip o={o} onPick={(d) => setFcDay(d.date)}
             tip={track.aiTips ? <TipLine tip={aiOn ? tip : undefined} fallback={templateTip(facts)} /> : undefined} />}
         />
