@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { SheetTop } from './controls';
 import { addDays, fmtDay, today as todayISO, type ISODate } from '../lib/dates';
 import { FLOWS, type DayLog, type Dose, type Flow, type SexLog, type Settings, type TestResult } from '../data/types';
 import type { Product } from '../data/products';
@@ -55,7 +56,7 @@ export function LogSheet(props: Props) {
   return (
     <div class="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={t.log.title} tabIndex={-1} ref={sheet}>
-        <span class="grabber" aria-hidden="true" />
+        <SheetTop onBack={() => (view !== 'tiles' && view !== props.start ? setView('tiles') : onClose())} />
         <div class="datechips" role="group" aria-label="Date">
           <button class="datechip" aria-pressed={date === now} onClick={() => setDate(now)}>{t.log.dateToday}</button>
           <button class="datechip" aria-pressed={date === yesterday} onClick={() => setDate(yesterday)}>{t.log.dateYesterday}</button>
@@ -68,7 +69,7 @@ export function LogSheet(props: Props) {
         {view !== 'tiles' && (
           <button class="backlink" onClick={() => setView('tiles')}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-            {fmtDay(date)}
+            {t.log.allOptions(fmtDay(date))}
           </button>
         )}
 

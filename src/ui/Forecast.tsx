@@ -2,6 +2,7 @@
  * Visual forecasts — all computed in code (engine/forecast.ts), shown instantly.
  * Used on Today (14-day strip), Calendar (dots + day sheet) and Insights (timeline + 30-day chart).
  */
+import { SheetTop } from './controls';
 import { useEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { addDays, diffDays, fmtDay, fmtRange, fmtShort, type ISODate } from '../lib/dates';
@@ -97,7 +98,7 @@ export function ForecastDaySheet({ date, o, p, today, onClose }: { date: ISODate
   return (
     <div class="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={fmtDay(date)}>
-        <span class="grabber" aria-hidden="true" />
+        <SheetTop onBack={onClose} />
         <span class="lbl-small">{t.forecast.forecastFor}</span>
         <h2 class="title" style={{ fontSize: '32px' }}>{fmtDay(date)}</h2>
         <div class="chips">

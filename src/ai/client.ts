@@ -8,7 +8,7 @@ import { deriveSyncIdentity } from '../data/crypto';
 import { WORKER_URL } from '../data/sync';
 import type { BriefBody, Insight, TipBody } from '../data/types';
 import type { Fact } from './facts';
-import { SCHEMAS, SYSTEM, userMessage, type AiKind } from './prompt';
+import { ASK_SYSTEM, SCHEMAS, SYSTEM, userMessage, type AiKind } from './prompt';
 import { ASK_FALLBACK, templateBrief, templateTip } from './templates';
 import { checkBrief, checkAsk, checkTip, parseJson, type AskBody, type Checked } from './validate';
 
@@ -43,7 +43,7 @@ async function ask<T>(call: Caller, kind: AiKind, facts: Fact[], check: (o: unkn
   let problems: string[] | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await call(kind, SYSTEM, userMessage(kind, facts, question, problems), SCHEMAS[kind]);
+      const r = await call(kind, kind === 'ask' ? ASK_SYSTEM : SYSTEM, userMessage(kind, facts, question, problems), SCHEMAS[kind]);
       const c = check(parseJson(r.text));
       if (c.ok && c.value) return { value: c.value, model: r.model };
       problems = c.problems.slice(0, 6);

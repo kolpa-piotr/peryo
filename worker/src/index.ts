@@ -49,7 +49,7 @@ export interface Env {
 const AI_KINDS: Record<string, { maxTokens: number; fast: boolean }> = {
   brief: { maxTokens: 1500, fast: false },
   tip: { maxTokens: 1200, fast: false },
-  ask: { maxTokens: 400, fast: true },
+  ask: { maxTokens: 1800, fast: false }, // quality over speed: the common questions are answered instantly in the app
 };
 const AI_MAX_BYTES = 400 * 1024;
 const WIDGET_MAX_BYTES = 16 * 1024;

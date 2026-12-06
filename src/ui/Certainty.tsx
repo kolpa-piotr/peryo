@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { SheetTop } from './controls';
 import type { Certainty as C, Reason } from '../engine/certainty';
 import type { Confidence } from '../engine/predict';
 import { t } from '../strings';
@@ -92,7 +93,7 @@ export function CertaintySheet({ c, hormonal, onClose }: { c: C; hormonal: boole
   return (
     <div class="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={t.certainty.title}>
-        <span class="grabber" aria-hidden="true" />
+        <SheetTop onBack={onClose} />
         <span class="ccard-lvl" style={{ alignSelf: 'flex-start' }}><Meter level={c.level} /> {t.certainty.level[c.level]}</span>
         <h2 class="title" style={{ fontSize: '30px' }}>{t.certainty.title}</h2>
         <Body c={c} hormonal={hormonal} />

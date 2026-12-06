@@ -47,3 +47,20 @@ export function Rate({ n, value, onChange, label }: { n: number; value: number |
     </div>
   );
 }
+
+/** Top of every sheet: a clear "‹ Back" on the left, the grabber, and swipe-down-to-close on this bar. */
+export function SheetTop({ onBack, label = 'Back' }: { onBack: () => void; label?: string }) {
+  let y0: number | null = null;
+  return (
+    <div class="sheet-top"
+      onTouchStart={(e) => { y0 = e.touches[0].clientY; }}
+      onTouchEnd={(e) => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 70) onBack(); y0 = null; }}>
+      <button class="sheet-back" onClick={onBack} aria-label={label}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        <span>{label}</span>
+      </button>
+      <span class="grabber" aria-hidden="true" />
+      <span class="sheet-top-r" aria-hidden="true" />
+    </div>
+  );
+}

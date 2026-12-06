@@ -11,6 +11,7 @@ import { DEFAULT_AI_SHARING } from './data/types';
 import { outlook as buildOutlook } from './engine/forecast';
 import { buildFacts } from './ai/facts';
 import { askPeryo, makeBrief, makeTip, proxyCaller } from './ai/client';
+import { matchQuick, quickAnswer } from './ai/quick';
 import { templateBrief, templateTip } from './ai/templates';
 import { AskSheet, BriefCard, SentSheet, TipLine } from './ui/Ai';
 import { buildBlob, uploadWidget } from './widget/upload';
@@ -127,8 +128,12 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
     return () => clearTimeout(timer);
   }, [p, s.days, s.settings.widget, s.insights, now, sync.status.enabled, s.ready]);
 
+  const quickIn = { p, days: s.days, doses: s.doses, products, profile: s.profile, outlook: o, today: now };
   const onAsk = async (q: string) => {
     if (crisisFlag(q)) { setAsking(false); setCrisis(true); return null; } // fixed crisis screen, the question is never sent
+    const id = matchQuick(q);
+    if (id) return { quick: quickAnswer(id, quickIn), ai: false }; // common questions: instant, from code
+    if (!aiOn) return { answer: t.ai.askNeedsAi, ai: false };
     const r = await askPeryo(proxyCaller(store.keys.dataKey), facts, q);
     return { answer: r.answer.answer, ai: r.ai, error: r.error };
   };
@@ -249,7 +254,7 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
       {/* Safety layer: over every screen. Urgent first, crisis on top of everything. */}
       {urgent && !checkIn && <UrgentSheet note={urgent} onUnderstood={() => dismiss(urgent)} />}
       {showSent && <SentSheet facts={facts} onClose={() => setShowSent(false)} />}
-      {asking && <AskSheet onAsk={onAsk} onClose={() => setAsking(false)} />}
+      {asking && <AskSheet onAsk={onAsk} quick={(id) => quickAnswer(id, quickIn)} onClose={() => setAsking(false)} />}
       {fcDay && <ForecastDaySheet date={fcDay} o={o.find((d) => d.date === fcDay)} p={p} today={now} onClose={() => setFcDay(null)} />}
       {crisis && <CrisisScreen onClose={() => setCrisis(false)} />}
     </div>

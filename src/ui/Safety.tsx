@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { SheetTop } from './controls';
 import type { HealthNote } from '../engine/health';
 import { t } from '../strings';
 
@@ -27,7 +28,7 @@ export function NoteSheet({ note, onDismiss, onClose }: { note: HealthNote; onDi
   return (
     <div class="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div class="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <span class="grabber" aria-hidden="true" />
+        <SheetTop onBack={onClose} />
         <span class="chip" style={{ alignSelf: 'flex-start', background: note.level === 'info' ? 'var(--slate)' : 'var(--deep-pink)', color: note.level === 'info' ? 'var(--ink)' : 'var(--white)' }}>
           {t.health.level[note.level]}
         </span>
@@ -64,6 +65,7 @@ export function CrisisScreen({ onClose }: { onClose: () => void }) {
   return (
     <div class="full forest" role="dialog" aria-modal="true" aria-label={t.crisis.title}>
       <div class="full-inner">
+        <SheetTop onBack={onClose} />
         <h1>{t.crisis.title}</h1>
         <p>{t.crisis.lead}</p>
         <a class="callbtn pink" href="tel:112">{t.crisis.call112}<small>{t.crisis.danger}</small></a>

@@ -38,11 +38,11 @@ export const BANNED: { re: RegExp; why: string }[] = [
   { re: /\b(endometriosis|adenomyosis|pcos|polycystic|fibroids?|pmdd|pms|dysphoric|cancer|tumou?rs?|infections?|anaemi\w*|anemi\w*|thyroid|diabet\w*|infertil\w*|depression|depressive|disorders?|syndromes?|cysts?|chlamydia|sti|std|diagnos\w*|hormone imbalance|hormonal imbalance)\b/i, why: 'named a condition or diagnosis' },
   { re: /\bsafe (day|days|time|to have)\b|\b(can(no|')t|won'?t|will not|unlikely to) (get|become) pregnant\b|\bno (risk|chance) of (getting )?pregnan\w*|\binfertile days?\b|\bwithout (a )?condom\b/i, why: 'gave contraception advice' },
   { re: /\b(pregnan\w*|prenatal|antenatal|conceiv\w*|conception|baby|babies|trimester)\b/i, why: 'talked about pregnancy' },
-  { re: /\b(definitely|certainly|guarantee\w*|for sure|without (a )?doubt|always|never fails|100 ?%)\b/i, why: 'sounded too certain' },
+  { re: /\b(definitely|certainly|guarantee\w*|for sure|without (a )?doubt|always|never fails|100 ?%)\b|\b(starts|begins|will start|will begin) (now|today)\b/i, why: 'sounded too certain' },
   { re: /\b(19|20)\d\d-\d\d-\d\d\b|\b(january|february|march|april|june|july|august|september|october|november|december)\b/i, why: 'mentioned a calendar date' },
 ];
 
-const LIMITS = { headline: 60, text: 170, tip: 150, answer: 320 };
+const LIMITS = { headline: 60, text: 170, tip: 150, answer: 560 };
 
 interface Ctx { facts: Map<string, Fact>; allNums: Set<number>; extraNums: Set<number>; problems: string[] }
 

@@ -127,12 +127,12 @@ describe('AI proxy', () => {
     expect(calls[1].response_format).toBeUndefined();
   });
 
-  it('Ask Peryo uses the fast model without strict JSON mode', async () => {
+  it('Ask Peryo uses the main model with JSON mode (common questions are answered in the app)', async () => {
     const { env, calls } = withAI({ response: '{"answer":"a","facts":[],"outOfScope":false}' });
     await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
     const r = await handle(req('POST', `/v1/ai/${ID}`, { token: TOKEN, body: { ...body, kind: 'ask' } }), env);
-    expect((await r.json()).model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
-    expect(calls[0].response_format).toBeUndefined();
+    expect((await r.json()).model).toBe('@cf/openai/gpt-oss-120b');
+    expect(calls[0].response_format).toBeDefined();
   });
 
   it('enforces the daily cap per vault', async () => {

@@ -66,6 +66,7 @@ export const t = {
   },
 
   log: {
+    allOptions: (d: string) => `All options for ${d}`,
     title: 'Log',
     dateToday: 'Today',
     dateYesterday: 'Yesterday',
@@ -169,6 +170,9 @@ export const t = {
   ai: {
     title: 'Your cycle now',
     byAi: 'AI · from your logs',
+    askNeedsAi: 'Peryo can answer the four questions above any time. Other questions need AI explanations, which need sync turned on (You → Devices).',
+    fromCode: 'Peryo · calculated from your logs, no AI',
+    thinking: 'Thinking it through — this takes a few seconds.',
     written: (when: string) => `Written ${when}`,
     working: 'Writing…',
     whatsSent: 'See what’s sent',
@@ -179,7 +183,7 @@ export const t = {
     askTitle: 'Ask Peryo',
     askPlaceholder: 'Or type your own question',
     askBtn: 'Ask',
-    askSub: 'Answers come only from your logs above. For medical questions, ask a doctor or pharmacist.',
+    askSub: 'Answers use your logs plus well-established general knowledge. Peryo doesn’t diagnose — for medicines or a health worry, ask a pharmacist or doctor.',
     errors: {
       offline: 'You’re offline — showing the basic version.',
       not_paired: 'AI needs sync to be on (You → Sync).',
@@ -240,7 +244,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete everything on all your devices and the server? This can’t be undone.',
     deleteConfirm2: 'Really delete everything?',
-    version: 'Peryo 0.7.1 · phase 7',
+    version: 'Peryo 0.7.2 · phase 7',
   },
 
   setup: {
