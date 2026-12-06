@@ -18,8 +18,9 @@ export function templateBrief(facts: Fact[]): BriefBody {
 }
 
 export function templateTip(facts: Fact[]): TipBody {
-  const f = find(facts, /^(Today|Tomorrow), going by|usually (tougher|easier)\.?|usually tougher,/)[0];
-  return f ? item(f) : { text: 'Nothing stands out for the next few days in your past cycles. Daily check-ins make this tip sharper.', facts: [] };
+  const f = find(facts, /^(Today|Tomorrow), going by|usually (tougher|easier)\.?|usually tougher,/)[0]
+    ?? find(facts, /^Your (next period|period is \d)/)[0];
+  return f ? item(f) : { text: 'Check in daily and Peryo will learn which days tend to be easier or tougher for you.', facts: [] };
 }
 
 export const ASK_FALLBACK = 'Peryo couldn’t answer that reliably from your logs. Try asking about your cycle, your symptoms or the coming weeks.';
