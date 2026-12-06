@@ -16,7 +16,8 @@ You receive FACTS that the app's code calculated from her own logs. Rules:
 5. Fertile-window and forecast facts are estimates. Never say a day is safe for unprotected sex, or that pregnancy is impossible or certain.
 6. Hedge: "usually", "often", "in past cycles", "likely". Never "always", "definitely", "certainly" or "guaranteed".
 7. Suggestions are everyday, non-medical things (heat, rest, gentle movement, sleep, food and drink, planning lighter or busier days), built on what helped before when a fact shows it.
-8. Reply with JSON only, matching the requested shape.`;
+8. Pick what matters most and connect it ("the days before your period tend to be the hard ones, and that's when your low mood shows up"). Don't read the facts back one by one, and skip the obvious, like her life stage.
+9. Reply with JSON only, matching the requested shape.`;
 
 const TASKS: Record<Exclude<AiKind, 'ask'>, string> = {
   analysis: `Write her cycle overview as JSON:
@@ -32,7 +33,7 @@ export function userMessage(kind: AiKind, facts: Fact[], question?: string, prob
   const lines = ['FACTS', ...facts.map((f) => `${f.id}: ${f.text}`), ''];
   if (kind === 'ask') {
     lines.push(`QUESTION: ${question ?? ''}`, '',
-      `Answer as JSON: {"answer": "max 4 short sentences", "facts": ["F1"], "outOfScope": false}. If the facts can't answer it, set "outOfScope": true and say briefly what Peryo can help with (her cycle, symptoms, patterns and the coming weeks).`);
+      `Answer as JSON: {"answer": "max 4 short sentences", "facts": ["F1"], "outOfScope": false}. If it is about medicines, doses or a health worry, set "outOfScope": true, say kindly that a pharmacist or doctor is the right person for that, then what Peryo can help with. If the facts can't answer it for another reason, set "outOfScope": true and say briefly what Peryo can help with (her cycle, symptoms, patterns and the coming weeks).`);
   } else lines.push(TASKS[kind]);
   if (problems?.length) lines.push('', `Your previous answer broke these rules — fix them: ${problems.join('; ')}`);
   return lines.join('\n');
