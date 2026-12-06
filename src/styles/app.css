@@ -431,3 +431,48 @@ h1, h2, h3, p { margin: 0; }
 .qa-rg i.k-easier { background: var(--forest); }
 @media (prefers-color-scheme: dark) { .qa-rg i.k-easier { background: #8fc3ad; } }
 .sheet > .sheet-top { position: sticky; top: -18px; z-index: 3; background: var(--bg); margin-top: -18px; padding-top: 12px; padding-bottom: 4px; }
+
+/* ── Phase 7d: organic shapes, log icons, egg journey ─────────────────────── */
+:root {
+  --org-a: 30px 38px 32px 42px / 38px 30px 42px 32px;
+  --org-b: 40px 30px 44px 32px / 32px 42px 30px 40px;
+  --org-c: 34px 44px 30px 38px / 44px 32px 40px 30px;
+}
+.card { border-radius: var(--org-a); }
+.card-pink { border-radius: var(--org-b); position: relative; overflow: hidden; isolation: isolate; }
+.card-pink::after { content: ''; position: absolute; z-index: -1; right: -36px; top: -44px; width: 150px; height: 140px;
+  background: rgba(255, 255, 255, 0.28); border-radius: 58% 42% 63% 37% / 45% 58% 42% 55%; transform: rotate(-12deg); }
+.card-soft, .summary, .answer, .cstrip { border-radius: var(--org-c); }
+.tile { border-radius: var(--org-b); }
+.tile:nth-child(2n) { border-radius: var(--org-a); }
+.brief { border-radius: var(--org-b); }
+.egg { border-radius: var(--org-c); }
+.sheet { border-radius: 38px 44px 0 0 / 34px 40px 0 0; }
+
+/* + sheet tiles: icon on a blob, status chip when something is logged */
+.logtile { position: relative; border-radius: 26px 34px 28px 38px / 34px 26px 38px 28px; min-height: 104px; gap: 8px; }
+.logtile:nth-child(3n+2) { border-radius: 36px 26px 38px 28px / 28px 36px 26px 34px; }
+.logtile:nth-child(3n) { border-radius: 30px 38px 26px 34px / 38px 28px 34px 26px; }
+.logtile.on { border-color: var(--fg); }
+.lt-st { position: absolute; top: 12px; right: 12px; font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--fg); color: var(--bg); }
+.logicon { display: block; }
+.sline { display: flex; align-items: center; gap: 10px; }
+.sl-ic { flex: none; display: inline-flex; }
+
+/* egg marks */
+.eggmk { display: block; }
+.day .eggmk { position: absolute; bottom: 3px; right: 3px; }
+.day.wander { background: var(--blue-softer); }
+.sd { position: relative; }
+.sd-egg { position: absolute; top: -7px; right: -5px; }
+.sd.wander { border-style: dashed; }
+.tagc.egg { display: inline-flex; align-items: center; gap: 6px; }
+
+/* the egg's journey on Today */
+.journey { flex: none; }
+.egg-move { animation: eggdrift 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes eggdrift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -1.5px); } }
+@media (prefers-reduced-motion: reduce) { .egg-move { animation: none; } }
+.lt-l { display: flex; flex-direction: column; gap: 2px; }
+.lt-st { position: static; align-self: flex-start; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--fg); color: var(--bg); }
+.day .eggmk { bottom: 2px; right: 2px; }

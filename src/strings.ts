@@ -40,6 +40,8 @@ export const t = {
     eggToday: 'Egg release likely today',
     eggIn: (n: number) => `Egg release likely in ${n} days`,
     eggWas: 'Egg release likely happened',
+    eggTravelling: 'Egg likely travelling today',
+    eggLife: 'It lives for up to about a day — after that the fertile window closes.',
     eggSub: (d: string, sd: number) => `${d} · estimate, ±${sd} days`,
     nextLikely: 'Next period likely',
     inAbout: (n: number) => (n <= 0 ? 'any day now' : n === 1 ? 'in about 1 day' : `in about ${n} days`),
@@ -67,6 +69,9 @@ export const t = {
 
   log: {
     allOptions: (d: string) => `All options for ${d}`,
+    status: { logged: 'Logged', done: 'Done', written: 'Written' },
+    eggFromLh: 'Egg release',
+    eggFromLhSub: 'likely in the next 1–2 days (from your LH test)',
     title: 'Log',
     dateToday: 'Today',
     dateYesterday: 'Yesterday',
@@ -84,6 +89,7 @@ export const t = {
     legendPred: 'Next period (estimate)',
     legendFertile: 'Fertile days (estimate)',
     legendEgg: 'Egg release (estimate)',
+    legendWander: 'Egg travelling (estimate)',
     legendFar: 'Later periods (rougher)',
     tapForecast: 'tap for forecast',
     prev: 'Previous month',
@@ -142,6 +148,8 @@ export const t = {
     groups: { pain: 'pain', mood: 'mood', flow: 'heavy', body: 'body' } as Record<string, string>,
     periodLikely: 'Period likely',
     eggLikely: 'Egg release likely',
+    eggWander: 'Egg travelling',
+    eggExplain: 'After release the egg travels down the tube and lives for up to about a day — that’s the end of the fertile window. An estimate, never contraception.',
     fertileEst: 'Fertile (estimate)',
     keyPeriod: 'period', keyFertile: 'fertile', keyRange: 'likely range',
     forecastFor: 'Forecast',
@@ -244,7 +252,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete everything on all your devices and the server? This can’t be undone.',
     deleteConfirm2: 'Really delete everything?',
-    version: 'Peryo 0.7.2 · phase 7',
+    version: 'Peryo 0.7.3 · phase 7',
   },
 
   setup: {

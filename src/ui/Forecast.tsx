@@ -2,6 +2,7 @@
  * Visual forecasts — all computed in code (engine/forecast.ts), shown instantly.
  * Used on Today (14-day strip), Calendar (dots + day sheet) and Insights (timeline + 30-day chart).
  */
+import { EggMark } from './logIcons';
 import { SheetTop } from './controls';
 import { useEffect } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -53,11 +54,12 @@ export function WeekStrip({ o, onPick, tip }: { o: OutlookDay[]; onPick: (d: Out
           const k = kindOf(d);
           const gs = groupsOf(d);
           const label = [i === 0 ? t.forecast.todayL : fmtDay(d.date),
-            d.isPeriod ? t.forecast.periodLikely : d.egg ? t.forecast.eggLikely : d.fertile ? t.forecast.fertileEst : '',
+            d.isPeriod ? t.forecast.periodLikely : d.egg ? t.forecast.eggLikely : d.wander ? t.forecast.eggWander : d.fertile ? t.forecast.fertileEst : '',
             k === 'light' || k === 'easier' ? t.forecast.kinds[k] : '', ...gs.map((g) => t.forecast.groups[g])].filter(Boolean).join(', ');
           return (
             <button key={d.date} aria-label={label} onClick={() => onPick(d)}
-              class={`sd${i === 0 ? ' now' : ''}${d.isPeriod ? ' per' : d.fertile ? ' fer' : ''}${d.egg ? ' egg' : ''}`}>
+              class={`sd${i === 0 ? ' now' : ''}${d.isPeriod ? ' per' : d.fertile || d.wander ? ' fer' : ''}${d.egg ? ' egg' : ''}${d.wander ? ' wander' : ''}`}>
+              {(d.egg || d.wander) && <span class="sd-egg"><EggMark wander={d.wander} size={14} /></span>}
               <span class="sd-wd">{i === 0 ? t.forecast.todayShort : weekday2(d.date)}</span>
               <span class="sd-n">{Number(d.date.slice(8))}</span>
               <span class="sd-ic">{gs.map((g) => <GroupIcon key={g} g={g} size={13} />)}</span>
@@ -84,13 +86,14 @@ export function ForecastDaySheet({ date, o, p, today, onClose }: { date: ISODate
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  let isPeriod = o?.isPeriod ?? false, fertile = o?.fertile ?? false, egg = o?.egg ?? false;
+  let isPeriod = o?.isPeriod ?? false, fertile = o?.fertile ?? false, egg = o?.egg ?? false, wander = o?.wander ?? false;
   if (!o) {
     // Beyond the outlook horizon: period / fertile days from the cycle forecast alone
     for (const f of forecastCycles(p, today, 12)) {
       if (date >= f.start && date <= f.periodEnd) isPeriod = true;
       if (f.fertileStart && f.fertileEnd && date >= f.fertileStart && date <= f.fertileEnd) fertile = true;
       if (f.eggRelease === date) egg = true;
+      if (f.eggRelease && addDays(f.eggRelease, 1) === date) wander = true;
     }
   }
   const k = o ? kindOf(o) : 'unknown';
@@ -103,8 +106,10 @@ export function ForecastDaySheet({ date, o, p, today, onClose }: { date: ISODate
         <h2 class="title" style={{ fontSize: '32px' }}>{fmtDay(date)}</h2>
         <div class="chips">
           {isPeriod && <span class="tagc per">{t.forecast.periodLikely}</span>}
-          {egg && <span class="tagc egg">{t.forecast.eggLikely}</span>}
-          {!egg && fertile && <span class="tagc fer">{t.forecast.fertileEst}</span>}
+          {egg && <span class="tagc egg"><EggMark size={14} />{t.forecast.eggLikely}</span>}
+          {wander && !egg && <span class="tagc egg"><EggMark wander size={14} />{t.forecast.eggWander}</span>}
+          {(egg || wander) && <p class="small">{t.forecast.eggExplain}</p>}
+          {!egg && !wander && fertile && <span class="tagc fer">{t.forecast.fertileEst}</span>}
           {o && <span class="tagc">{t.forecast.cycleDay(o.cycleDay)}</span>}
           {(k === 'light' || k === 'easier') && <span class={`tagc k-${k}`}>{t.forecast.kinds[k]}</span>}
         </div>

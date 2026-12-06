@@ -93,6 +93,8 @@ export interface OutlookDay {
   /** estimated fertile day / egg release (never shown on hormonal contraception) */
   fertile: boolean;
   egg: boolean;
+  /** the day after egg release: the egg travels down the tube and lives up to about a day [S Wilcox 1995] */
+  wander: boolean;
   chances: Chance[]; // every symptom with enough data, highest first
   coverage: number; // past cycles with a log on the matching day
 }
@@ -109,11 +111,13 @@ export function outlook(p: Prediction, days: Map<ISODate, DayLog>, today: ISODat
   const fc = forecastCycles(p, today, Math.max(4, Math.ceil(horizon / Math.max(p.cycleLength, 10)) + 2));
   const fertileDays = new Set<ISODate>();
   const eggDays = new Set<ISODate>();
+  const wanderDays = new Set<ISODate>();
   const addRange = (a?: ISODate, b?: ISODate) => { if (a && b) for (let d = a; d <= b; d = addDays(d, 1)) fertileDays.add(d); };
   if (!p.hideFertility) {
     addRange(p.fertileStart, p.fertileEnd);
     if (p.eggRelease) eggDays.add(p.eggRelease);
     for (const f of fc) { addRange(f.fertileStart, f.fertileEnd); if (f.eggRelease) eggDays.add(f.eggRelease); }
+    for (const e of eggDays) wanderDays.add(addDays(e, 1));
   }
   const past = p.cycles.filter((c) => !c.missedLogSuspect).slice(-6);
   const L = lutealLength(p.cycleLength);
@@ -146,7 +150,7 @@ export function outlook(p: Prediction, days: Map<ISODate, DayLog>, today: ISODat
       chances.sort((a, b) => b.p - a.p);
     }
     const isPeriod = cycleDay <= p.periodLength;
-    out.push({ date, cycleDay, daysToNext, phase, isPeriod, fertile: fertileDays.has(date), egg: eggDays.has(date), chances, coverage: matched.length });
+    out.push({ date, cycleDay, daysToNext, phase, isPeriod, fertile: fertileDays.has(date), egg: eggDays.has(date), wander: !eggDays.has(date) && wanderDays.has(date), chances, coverage: matched.length });
   }
   return out;
 }

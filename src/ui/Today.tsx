@@ -6,7 +6,6 @@ import { SafetyCards, clock } from './Painkillers';
 import type { HealthNote } from '../engine/health';
 import { HealthNoteCard } from './Safety';
 import { t } from '../strings';
-import { IconEgg } from './icons';
 import type { ComponentChildren } from 'preact';
 
 interface Props {
@@ -171,27 +170,46 @@ function PhaseBar({ p }: { p: Prediction }) {
 
 function EggCard({ egg, sd, now, label, fromTest }: { egg: string; sd: number; now: string; label: 'estimate' | 'likely' | 'likely_soon'; fromTest: boolean }) {
   const n = diffDays(now, egg);
-  let head: string;
-  if (n === 0) head = t.today.eggToday;
-  else if (n === 1) head = t.today.eggTomorrow;
-  else if (n > 1) head = t.today.eggIn(n);
-  else head = t.today.eggWas;
   // Past by more than a week: not worth a card any more
   if (n < -7) return null;
+  let head: string;
+  let stage: 0 | 1 | 2 | 3;
+  if (n > 1) { head = t.today.eggIn(n); stage = 0; }
+  else if (n === 1) { head = t.today.eggTomorrow; stage = 0; }
+  else if (n === 0) { head = t.today.eggToday; stage = 1; }
+  else if (n === -1) { head = t.today.eggTravelling; stage = 2; }
+  else { head = t.today.eggWas; stage = 3; }
+  const sub = fromTest
+    ? `${fmtDay(egg)} · ${t.today.fertileLabel[label]}, ${t.today.eggFromTest}`
+    : label === 'likely'
+      ? `${fmtDay(egg)} · ${t.today.fertileLabel.likely}, ±${Math.max(2, sd)} days`
+      : t.today.eggSub(fmtDay(egg), Math.max(2, sd));
   return (
     <div class="egg">
-      <IconEgg />
+      <EggJourney stage={stage} />
       <div>
         <strong>{head}</strong>
-        <p class="small">
-          {fromTest
-            ? `${fmtDay(egg)} · ${t.today.fertileLabel[label]}, ${t.today.eggFromTest}`
-            : label === 'likely'
-              ? `${fmtDay(egg)} · ${t.today.fertileLabel.likely}, ±${Math.max(2, sd)} days`
-              : t.today.eggSub(fmtDay(egg), Math.max(2, sd))}
-        </p>
+        <p class="small">{sub}</p>
+        {(stage === 1 || stage === 2) && <p class="small">{t.today.eggLife}</p>}
       </div>
     </div>
+  );
+}
+
+/** Ovary → tube → womb, with the egg placed by stage: 0 not yet released, 1 just released, 2 travelling, 3 gone. */
+function EggJourney({ stage }: { stage: 0 | 1 | 2 | 3 }) {
+  const pos = [[12, 30], [24, 22], [44, 15], [62, 22]][stage];
+  return (
+    <svg class="journey" width="84" height="48" viewBox="0 0 76 44" aria-hidden="true">
+      <path d="M14 28C20 14 34 8 48 12S66 22 66 22" fill="none" stroke="var(--slate)" stroke-width="5" stroke-linecap="round" opacity="0.35" />
+      <ellipse cx="12" cy="31" rx="9" ry="7" fill="var(--blue-soft)" stroke="var(--slate)" stroke-width="1.5" />
+      <path d="M62 16c6-4 13 0 12 7-1 8-6 14-11 15-4-3-6-8-5-13" fill="var(--pink)" opacity="0.55" />
+      {stage === 2 && <path d="M30 22h6M31 26h5" stroke="var(--slate)" stroke-width="1.5" stroke-linecap="round" />}
+      <g class={stage === 1 || stage === 2 ? 'egg-move' : ''} opacity={stage === 3 ? 0.35 : 1}>
+        <ellipse cx={pos[0]} cy={pos[1]} rx="5" ry="5.8" fill="#fff" stroke="var(--slate)" stroke-width="1.6" />
+        <circle cx={pos[0]} cy={pos[1] + 0.4} r="1.8" fill="var(--slate)" />
+      </g>
+    </svg>
   );
 }
 

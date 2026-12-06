@@ -71,3 +71,19 @@ describe('outlook + planner', () => {
     expect(planner(o1).every((r) => r.kind === 'unknown')).toBe(true);
   });
 });
+
+describe('egg travelling day', () => {
+  it('marks the day after egg release as travelling, never the same day', async () => {
+    const { build } = await import('./testkit');
+    const { predict } = await import('./predict');
+    const h = build('2026-06-01', [28, 28, 28, 28]);
+    const today = h.date(4, 2);
+    const p = predict(h.days.values(), { lifeStage: 'cycling', age: 28 } as never, today);
+    const o = outlook(p, h.days, today, 60);
+    const eggs = o.filter((d) => d.egg).map((d) => d.date);
+    const wander = o.filter((d) => d.wander).map((d) => d.date);
+    expect(eggs.length).toBeGreaterThan(0);
+    for (const e of eggs) expect(wander).toContain(addDays(e, 1));
+    expect(o.some((d) => d.egg && d.wander)).toBe(false);
+  });
+});

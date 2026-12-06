@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { EggMark, LogIcon, type TileKey } from './logIcons';
 import { SheetTop } from './controls';
 import { addDays, fmtDay, today as todayISO, type ISODate } from '../lib/dates';
 import { FLOWS, type DayLog, type Dose, type Flow, type SexLog, type Settings, type TestResult } from '../data/types';
@@ -74,7 +75,7 @@ export function LogSheet(props: Props) {
         )}
 
         {view === 'tiles' && (
-          <Tiles date={date} day={day} daySex={daySex} track={track}
+          <Tiles date={date} day={day} daySex={daySex} track={track} doseCount={props.doses.filter((x) => x.date === date).length}
             onPick={(k) => {
               if (k === 'checkIn') props.onOpenCheckIn(date);
               else if (k === 'pain') props.onOpenCheckIn(date, ['pain']);
@@ -121,31 +122,31 @@ export function LogSheet(props: Props) {
 
 /* ── Tiles + day summary ──────────────────────────────── */
 
-type TileKey = 'period' | 'pain' | 'painkiller' | 'sex' | 'checkIn' | 'test' | 'note';
-
-function Tiles({ date, day, daySex, track, onPick }: {
-  date: ISODate; day?: DayLog; daySex: SexLog[]; track: Settings['track']; onPick: (k: TileKey) => void;
+function Tiles({ date, day, daySex, doseCount, track, onPick }: {
+  date: ISODate; day?: DayLog; daySex: SexLog[]; doseCount: number; track: Settings['track']; onPick: (k: TileKey) => void;
 }) {
-  const tiles: [TileKey, string][] = [
-    ['period', 'var(--pink)'],
-    ['pain', 'var(--deep-pink)'],
-    ['painkiller', 'var(--slate)'],
-    ['sex', 'var(--deep-pink)'],
-    ['checkIn', 'var(--forest)'],
-    ['test', 'var(--slate)'],
-    ['note', 'var(--muted)'],
-  ];
-  const visible = tiles.filter(([k]) =>
+  const tiles: TileKey[] = ['period', 'pain', 'painkiller', 'sex', 'checkIn', 'test', 'note'];
+  const visible = tiles.filter((k) =>
     (k !== 'sex' || track.sex) && (k !== 'checkIn' || track.checkIn) && (k !== 'painkiller' || track.painkillers));
+  const status: Partial<Record<TileKey, string>> = {
+    period: day?.flow ? t.flow[day.flow] : undefined,
+    pain: day?.cramps !== undefined ? `${day.cramps}/10` : day?.otherPain?.length ? t.log.status.logged : undefined,
+    painkiller: doseCount ? `${doseCount}×` : undefined,
+    sex: daySex.length ? (daySex.length === 1 ? t.log.status.logged : `${daySex.length}×`) : undefined,
+    checkIn: day?.checkInDone ? t.log.status.done : undefined,
+    test: day?.lhTest ? `LH ${day.lhTest === 'positive' ? '+' : '–'}` : day?.pregnancyTest ? t.log.status.logged : undefined,
+    note: day?.note ? t.log.status.written : undefined,
+  };
   return (
     <>
       <h2 class="h2">{fmtDay(date)}</h2>
-      <DaySummary day={day} daySex={daySex} />
+      <DaySummary day={day} daySex={daySex} doseCount={doseCount} />
       <div class="tiles">
-        {visible.map(([k, color]) => (
-          <button key={k} class="logtile" onClick={() => onPick(k)}>
-            <span class="dot" style={{ background: color }} aria-hidden="true" />
-            <span>{t.log.tiles[k]}</span>
+        {visible.map((k) => (
+          <button key={k} class={'logtile' + (status[k] ? ' on' : '')} onClick={() => onPick(k)}
+            aria-label={`${t.log.tiles[k]}${status[k] ? ', ' + status[k] : ''}`}>
+            <LogIcon k={k} day={day} sex={daySex} size={40} />
+            <span class="lt-l">{t.log.tiles[k]}{status[k] && <small class="lt-st">{status[k]}</small>}</span>
           </button>
         ))}
       </div>
@@ -153,23 +154,30 @@ function Tiles({ date, day, daySex, track, onPick }: {
   );
 }
 
-export function DaySummary({ day, daySex }: { day?: DayLog; daySex: SexLog[] }) {
-  const lines: [string, string][] = [];
-  if (day?.flow) lines.push([t.log.tiles.period, t.flow[day.flow]]);
+export function DaySummary({ day, daySex, doseCount = 0 }: { day?: DayLog; daySex: SexLog[]; doseCount?: number }) {
+  const lines: [TileKey | 'egg', string, string][] = [];
+  if (day?.flow) lines.push(['period', t.log.tiles.period, t.flow[day.flow]]);
   if (day?.cramps !== undefined || day?.otherPain?.length) {
     const parts = [day.cramps !== undefined ? `cramps ${day.cramps}/10` : '', ...(day.otherPain ?? []).map((p) => t.checkin.otherPain[p].toLowerCase())].filter(Boolean);
-    lines.push([t.log.tiles.pain, parts.join(', ')]);
+    lines.push(['pain', t.log.tiles.pain, parts.join(', ')]);
   }
-  if (day?.checkInDone) lines.push([t.day.checkInDone, '✓']);
-  if (day?.lhTest) lines.push([t.day.tests.lh, t.test[day.lhTest]]);
-  if (day?.pregnancyTest) lines.push([t.day.tests.pregnancy, t.test[day.pregnancyTest]]);
-  for (const s of daySex) lines.push([t.day.sexEntry, t.sex.kind[s.kind]]);
-  if (day?.note) lines.push([t.day.note, day.note.length > 48 ? day.note.slice(0, 48) + '…' : day.note]);
+  if (doseCount) lines.push(['painkiller', t.log.tiles.painkiller, doseCount === 1 ? '1 logged' : `${doseCount} logged`]);
+  if (day?.checkInDone) lines.push(['checkIn', t.day.checkInDone, '✓']);
+  if (day?.lhTest) lines.push(['test', t.day.tests.lh, t.test[day.lhTest]]);
+  if (day?.lhTest === 'positive') lines.push(['egg', t.log.eggFromLh, t.log.eggFromLhSub]);
+  if (day?.pregnancyTest) lines.push(['test', t.day.tests.pregnancy, t.test[day.pregnancyTest]]);
+  if (daySex.length) lines.push(['sex', t.day.sexEntry, daySex.map((s) => t.sex.kind[s.kind]).join(', ')]);
+  if (day?.note) lines.push(['note', t.day.note, day.note.length > 48 ? day.note.slice(0, 48) + '…' : day.note]);
   return (
     <div class="summary">
       {lines.length === 0
         ? <p class="line">{t.day.nothing}</p>
-        : lines.map(([k, v], i) => <p class="line" key={i}><strong>{k}</strong> · {v}</p>)}
+        : lines.map(([k, label, v], i) => (
+          <p class="line sline" key={i}>
+            {k === 'egg' ? <span class="sl-ic"><EggMark size={22} /></span> : <span class="sl-ic"><LogIcon k={k} day={day} sex={daySex} size={24} /></span>}
+            <span><strong>{label}</strong> · {v}</span>
+          </p>
+        ))}
     </div>
   );
 }
