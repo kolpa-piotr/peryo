@@ -17,7 +17,11 @@
  * AI runs on Cloudflare Workers AI (models served on Cloudflare's own GPUs, "@cf/…" only): zero data
  * retention and no training on inputs per Cloudflare's Workers AI terms. Only a device that holds a vault's
  * token can use it; per-vault daily and global monthly call caps; prompts and answers are never logged.
- * Phase 7 adds the widget blob to this same Worker.
+ *
+ *   PUT    /v1/widget/:id  { wid, blob }    the widget's small encrypted summary (phase 7), vault-token auth
+ *   DELETE /v1/widget/:id                   widget switched off
+ *   GET    /v1/w/:wid      → { blob, at }  read by the Scriptable widget. wid is a one-way hash of the widget key,
+ *                                           the blob is XSalsa20-Poly1305 ciphertext only that key opens.
  */
 
 export interface KV {
@@ -48,6 +52,7 @@ const AI_KINDS: Record<string, { maxTokens: number; fast: boolean }> = {
   ask: { maxTokens: 400, fast: true },
 };
 const AI_MAX_BYTES = 400 * 1024;
+const WIDGET_MAX_BYTES = 16 * 1024;
 
 /** Pull the generated text out of any of the response shapes Workers AI uses. */
 export function aiText(r: unknown): string {
@@ -126,8 +131,17 @@ export async function handle(req: Request, env: Env): Promise<Response> {
 
   if (url.pathname === '/v1/health') return json({ ok: true, ai: !!env.AI }, 200, h);
 
+  // Widget read: no token (the script has only the widget key); the id is unguessable and the blob is ciphertext
+  const wr = url.pathname.match(/^\/v1\/w\/([0-9a-f]{32})$/);
+  if (wr) {
+    if (req.method !== 'GET') return json({ error: 'method' }, 405, h);
+    const raw = await env.VAULT.get(`wd:${wr[1]}`);
+    return raw ? json(JSON.parse(raw), 200, h) : json({ error: 'not_found' }, 404, h);
+  }
+
   const ai = url.pathname.match(/^\/v1\/ai\/([^/]+)$/);
-  const m = ai ?? url.pathname.match(/^\/v1\/vault\/([^/]+)$/);
+  const wd = url.pathname.match(/^\/v1\/widget\/([^/]+)$/);
+  const m = ai ?? wd ?? url.pathname.match(/^\/v1\/vault\/([^/]+)$/);
   if (!m || !ID_RE.test(m[1])) return json({ error: 'not_found' }, 404, h);
   const id = m[1];
   const key = `vault:${id}`;
@@ -140,6 +154,26 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   const raw = await env.VAULT.get(key);
   const cur: Stored | null = raw ? JSON.parse(raw) : null;
   if (cur && !sameHex(cur.h, th)) return json({ error: 'auth' }, 401, h);
+
+  if (wd) {
+    if (!cur || cur.deleted) return json({ error: 'auth' }, 401, h);
+    const prev = await env.VAULT.get(`wv:${id}`);
+    if (req.method === 'DELETE') {
+      if (prev) await env.VAULT.delete(`wd:${prev}`);
+      await env.VAULT.delete(`wv:${id}`);
+      return json({ ok: true }, 200, h);
+    }
+    if (req.method !== 'PUT') return json({ error: 'method' }, 405, h);
+    const text = await req.text();
+    if (text.length > WIDGET_MAX_BYTES) return json({ error: 'too_large' }, 413, h);
+    let body: { wid?: unknown; blob?: unknown };
+    try { body = JSON.parse(text); } catch { return json({ error: 'bad_request' }, 400, h); }
+    if (typeof body.wid !== 'string' || !/^[0-9a-f]{32}$/.test(body.wid) || typeof body.blob !== 'string') return json({ error: 'bad_request' }, 400, h);
+    if (prev && prev !== body.wid) await env.VAULT.delete(`wd:${prev}`);
+    await env.VAULT.put(`wd:${body.wid}`, JSON.stringify({ blob: body.blob, at: Date.now() }));
+    await env.VAULT.put(`wv:${id}`, body.wid);
+    return json({ ok: true }, 200, h);
+  }
 
   if (ai) {
     if (req.method !== 'POST') return json({ error: 'method' }, 405, h);
@@ -216,6 +250,8 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   if (req.method === 'DELETE') {
     if (!cur) return json({ ok: true }, 200, h);
     await env.VAULT.put(key, JSON.stringify({ v: cur.v + 1, h: th, at: Date.now(), deleted: true } satisfies Stored), { expirationTtl: TOMBSTONE_TTL });
+    const wid = await env.VAULT.get(`wv:${id}`);
+    if (wid) { await env.VAULT.delete(`wd:${wid}`); await env.VAULT.delete(`wv:${id}`); }
     const reg = await registry(env);
     await env.VAULT.put('registry', JSON.stringify(reg.filter((x) => x !== id)));
     return json({ ok: true }, 200, h);

@@ -44,6 +44,17 @@ export interface Settings {
   };
   /** what the AI may see (phase 6). Off-switches are respected before anything leaves the device. */
   ai?: AiSharing;
+  /** home-screen widget + reminders via Scriptable (phase 7). Undefined = off. */
+  widget?: WidgetSettings;
+}
+
+export interface WidgetSettings {
+  /** random 32-byte secretbox key, base64url — the widget's own key, separate from the data key */
+  key: string;
+  checkInTime: string | null; // "20:00", null = no check-in reminder
+  soon: boolean; // the day before the next one is likely
+  missed: boolean; // "Quick question for you"
+  news: boolean; // "Something new in Insights"
 }
 
 export interface AiSharing {

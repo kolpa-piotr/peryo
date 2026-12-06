@@ -382,3 +382,11 @@ h1, h2, h3, p { margin: 0; }
   .ai-line { background: rgba(255, 138, 208, 0.16); color: var(--fg); }
   .sd.per, .sd.fer { color: var(--ink); }
 }
+
+/* ── Phase 7: widget setup ───────────────────────────── */
+.wsteps { margin: 0; padding: 0; list-style: none; counter-reset: st; display: flex; flex-direction: column; gap: 16px; }
+.wsteps li { counter-increment: st; position: relative; padding-left: 40px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 16px; }
+.wsteps li::before { content: counter(st); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 14px; background: var(--pink); color: var(--ink); font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.wsteps .st-sub { font-size: 14px; font-weight: 600; color: var(--muted); }
+.pill-sm2 { min-height: 40px; padding: 0 16px; font-size: 15px; text-decoration: none; color: var(--fg); }
+.timein { width: 110px; min-height: 40px; font-size: 16px; padding: 0 8px; }

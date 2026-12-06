@@ -14,3 +14,5 @@ export-*.csv
 worker/.wrangler
 worker/wrangler.local.toml
 wrangler.log
+
+public/w/

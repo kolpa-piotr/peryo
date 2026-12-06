@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/build-widget.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -19,7 +19,9 @@
     "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
+    "tweetnacl": "^1.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",

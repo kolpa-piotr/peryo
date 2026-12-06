@@ -7,6 +7,7 @@ import type { DayLog, DeviceInfo } from '../data/types';
 import { WORKER_URL, type Sync } from '../data/sync';
 import { daysCsv, makeBackup, restoreBackup, shareFile } from '../data/backup';
 import { ShowPairingQR } from './Pairing';
+import { WidgetSetup } from './WidgetSetup';
 import type { ISODate } from '../lib/dates';
 import { today } from '../lib/dates';
 import { t } from '../strings';
@@ -160,6 +161,8 @@ export function You({ store, sync, profile, settings, products, devices, days, o
         )}
       </section>
       {qr && <ShowPairingQR store={store} onClose={() => setQr(false)} />}
+
+      <WidgetSetup store={store} settings={settings} syncOn={st.enabled} />
 
       <section class="card-soft">
         <h2 class="h2">{t.you.yourData}</h2>

@@ -13,6 +13,7 @@ import { buildFacts } from './ai/facts';
 import { askPeryo, makeBrief, makeTip, proxyCaller } from './ai/client';
 import { templateBrief, templateTip } from './ai/templates';
 import { AskSheet, BriefCard, SentSheet, TipLine } from './ui/Ai';
+import { buildBlob, uploadWidget } from './widget/upload';
 import { ForecastDaySheet, PeriodTimeline, SymptomChart, WeekStrip } from './ui/Forecast';
 import { t } from './strings';
 import { Calendar } from './ui/Calendar';
@@ -107,6 +108,20 @@ export function App({ store, sync }: { store: Store; sync: Sync }) {
     }, 3000); // let the first sync land, so iPhone and iPad don't both write the same week
     return () => clearTimeout(timer);
   }, [aiOn, briefKey, tipKey, p.status]);
+
+  // Phase 7: keep the widget's encrypted summary current (only when something it shows changed)
+  const widgetSent = useRef('');
+  useEffect(() => {
+    const w = s.settings.widget;
+    if (!w || !sync.status.enabled || !s.ready) return;
+    const blob = buildBlob(p, s.days, w, s.insights, now);
+    const sig = JSON.stringify({ ...blob, made: 0 });
+    if (sig === widgetSent.current) return;
+    const timer = setTimeout(async () => {
+      if (await uploadWidget(store.keys.dataKey, w, blob)) widgetSent.current = sig;
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [p, s.days, s.settings.widget, s.insights, now, sync.status.enabled, s.ready]);
 
   const onAsk = async (q: string) => {
     if (crisisFlag(q)) { setAsking(false); setCrisis(true); return null; } // fixed crisis screen, the question is never sent

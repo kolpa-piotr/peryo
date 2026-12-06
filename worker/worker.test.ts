@@ -159,3 +159,38 @@ describe('AI proxy', () => {
     expect(aiText({ output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: 'c' }] }] })).toBe('c');
   });
 });
+
+describe('widget relay', () => {
+  const WID = 'a'.repeat(32);
+  const put = (env: ReturnType<typeof fakeEnv>, body: unknown) => handle(req('PUT', `/v1/widget/${ID}`, { token: TOKEN, body }), env);
+
+  it('stores the encrypted blob for an existing vault and serves it by widget id', async () => {
+    const env = fakeEnv();
+    expect((await put(env, { wid: WID, blob: 'x' })).status).toBe(401);
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    expect((await put(env, { wid: WID, blob: 'cipher' })).status).toBe(200);
+    const r = await handle(req('GET', `/v1/w/${WID}`, {}), env);
+    expect((await r.json()).blob).toBe('cipher');
+    expect((await handle(req('GET', `/v1/w/${'b'.repeat(32)}`, {}), env)).status).toBe(404);
+  });
+
+  it('a new widget key replaces the old blob; switching off and deleting the vault remove it', async () => {
+    const env = fakeEnv();
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    await put(env, { wid: WID, blob: 'one' });
+    await put(env, { wid: 'c'.repeat(32), blob: 'two' });
+    expect((await handle(req('GET', `/v1/w/${WID}`, {}), env)).status).toBe(404);
+    await handle(req('DELETE', `/v1/widget/${ID}`, { token: TOKEN }), env);
+    expect((await handle(req('GET', `/v1/w/${'c'.repeat(32)}`, {}), env)).status).toBe(404);
+    await put(env, { wid: WID, blob: 'three' });
+    await handle(req('DELETE', `/v1/vault/${ID}`, { token: TOKEN }), env);
+    expect((await handle(req('GET', `/v1/w/${WID}`, {}), env)).status).toBe(404);
+  });
+
+  it('rejects bad ids and oversized blobs', async () => {
+    const env = fakeEnv();
+    await handle(req('PUT', `/v1/vault/${ID}`, { token: TOKEN, body: { version: 0, blob: 'a' } }), env);
+    expect((await put(env, { wid: 'nothex', blob: 'x' })).status).toBe(400);
+    expect((await put(env, { wid: WID, blob: 'x'.repeat(20000) })).status).toBe(413);
+  });
+});

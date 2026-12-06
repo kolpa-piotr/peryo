@@ -5,7 +5,15 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 **Not a medical device and not contraception.**
 
-## Status: Phase 6 – Visual forecasts + AI lines ✅
+## Status: Phase 7 – Widget + reminders ✅
+
+Phase 7 adds a Scriptable widget (home screen small/medium, lock screen circular/rectangular/inline) and neutral
+local reminders. The app uploads a tiny summary encrypted with a separate widget key (TweetNaCl secretbox) to
+`PUT /v1/widget/:vault`; the script reads it from `GET /v1/w/:wid` and works out today itself. The script is
+bundled to `/w/peryo-widget.js` (`scripts/build-widget.mjs`); a short loader pasted into Scriptable downloads
+it and keeps an offline copy. Tested in a mocked Scriptable runtime (`widget/script.test.ts`).
+
+## Phase 6 – Visual forecasts + AI lines ✅
 
 Phase 6 adds code-computed forecasts (`src/engine/forecast.ts`: next 6 periods with widening ranges, a 30-day
 symptom chart from her own past cycles, Today & tomorrow, a plan-ahead list) and AI explanations
