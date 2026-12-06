@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, type Store } from './data/store';
 import { predict } from './engine/predict';
 import { painkillerFacts } from './engine/painkillers';
+import { crisisFlag, healthNotes, type HealthNote } from './engine/health';
+import { CrisisScreen, NoteSheet, UrgentSheet } from './ui/Safety';
 import { CATALOG, DEFAULT_MY_MEDICINES } from './data/products';
 import { today as todayISO, type ISODate } from './lib/dates';
 import { t } from './strings';
@@ -21,6 +23,8 @@ export function App({ store }: { store: Store }) {
   const [tab, setTab] = useState<Tab>('today');
   const [sheet, setSheet] = useState<{ date: ISODate; view?: SheetView } | null>(null);
   const [checkIn, setCheckIn] = useState<{ date: ISODate; only?: StepKey[] } | null>(null);
+  const [openNote, setOpenNote] = useState<HealthNote | null>(null);
+  const [crisis, setCrisis] = useState(false);
   // Re-read "today" when the app comes back to the foreground (e.g. the next morning)
   const [now, setNow] = useState(todayISO());
   useEffect(() => {
@@ -37,6 +41,24 @@ export function App({ store }: { store: Store }) {
   const products = useMemo(() => [...CATALOG, ...s.customProducts], [s.customProducts]);
   const myIds = s.settings.myMedicines ?? DEFAULT_MY_MEDICINES;
   const meds = products.filter((x) => myIds.includes(x.id));
+  // Health notes: code decides, fixed copy explains. A dismissal holds until newer evidence appears.
+  const notes = useMemo(
+    () => healthNotes({ days: s.days, sex: s.sex, doses: s.doses, profile: s.profile, pred: p, today: now }),
+    [s.days, s.sex, s.doses, s.profile, p, now],
+  );
+  const isDismissed = (n: HealthNote) => s.noteStates.some((x) => x.noteId === n.id && x.evidence >= n.evidence);
+  const activeNotes = notes.filter((n) => !isDismissed(n));
+  const urgent = activeNotes.find((n) => n.level === 'urgent');
+  const topNote = activeNotes.find((n) => n.level === 'check') ?? activeNotes.find((n) => n.level === 'info');
+  const dismiss = (n: HealthNote) => store.dismissNote(n.id, n.evidence);
+
+  // Notes: saved encrypted; if the crisis scan matches, the fixed crisis screen opens at once (no AI, ever)
+  const saveNote = async (date: ISODate, text: string) => {
+    const flagged = crisisFlag(text);
+    await store.updateDay(date, { note: text, noteFlagged: flagged || undefined });
+    if (flagged) { setSheet(null); setCrisis(true); }
+  };
+
   const pkFacts = painkillerFacts(s.doses, products, Date.now(), now, s.profile.lifeStage, p.lastStart);
 
   // Save the first prediction made for each cycle, for the accuracy stat
@@ -73,14 +95,19 @@ export function App({ store }: { store: Store }) {
           onMissedNo={(start) => store.answerMissedLog(start)}
           onCheckIn={() => setCheckIn({ date: now })}
           pkFacts={pkFacts}
+          note={topNote}
+          onOpenNote={(n) => setOpenNote(n)}
           onPainkillers={() => setSheet({ date: now, view: s.doses.length ? 'pkStatus' : 'painkiller' })}
         />
       )}
       {tab === 'calendar' && (
         <Calendar days={s.days} sex={track.sex ? s.sex : []} p={p} showPhases={showPhases} onPick={(d) => setSheet({ date: d })} />
       )}
-      {tab === 'insights' && <Insights p={p} snapshots={s.predictions} days={s.days} doses={s.doses} products={products} />}
-      {tab === 'you' && <You store={store} profile={s.profile} settings={s.settings} products={products} />}
+      {tab === 'insights' && (
+        <Insights p={p} snapshots={s.predictions} days={s.days} doses={s.doses} products={products}
+          sex={track.sex ? s.sex : []} notes={notes} onOpenNote={(n) => setOpenNote(n)} />
+      )}
+      {tab === 'you' && <You store={store} profile={s.profile} settings={s.settings} products={products} onCrisis={() => setCrisis(true)} />}
 
       <nav class="nav" aria-label="Main">
         {navBtn('today', t.tabs.today, IconToday)}
@@ -105,6 +132,7 @@ export function App({ store }: { store: Store }) {
           onSaveDose={(d) => store.saveDose(d)}
           onDeleteDose={(d) => store.deleteDose(d)}
           onUpdateDay={(d, patch) => store.updateDay(d, patch)}
+          onSaveNote={saveNote}
           onSaveSex={(log) => store.saveSex(log)}
           onDeleteSex={(log) => store.deleteSex(log)}
           onOpenCheckIn={(d, only) => { setSheet(null); setCheckIn({ date: d, only }); }}
@@ -123,6 +151,14 @@ export function App({ store }: { store: Store }) {
           onClose={() => setCheckIn(null)}
         />
       )}
+
+      {openNote && (
+        <NoteSheet note={openNote} onClose={() => setOpenNote(null)} onDismiss={async () => { await dismiss(openNote); setOpenNote(null); }} />
+      )}
+
+      {/* Safety layer: over every screen. Urgent first, crisis on top of everything. */}
+      {urgent && !checkIn && <UrgentSheet note={urgent} onUnderstood={() => dismiss(urgent)} />}
+      {crisis && <CrisisScreen onClose={() => setCrisis(false)} />}
     </div>
   );
 }

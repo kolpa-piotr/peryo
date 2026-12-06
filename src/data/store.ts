@@ -7,6 +7,7 @@ import {
   type CycleAnswer,
   type DayLog,
   type Dose,
+  type NoteState,
   type Envelope,
   type PredictionSnapshot,
   type Profile,
@@ -32,6 +33,7 @@ export interface State {
   cycleAnswers: CycleAnswer[];
   doses: Dose[];
   customProducts: Product[];
+  noteStates: NoteState[];
 }
 
 type Listener = () => void;
@@ -47,6 +49,7 @@ export class Store {
     cycleAnswers: [],
     doses: [],
     customProducts: [],
+    noteStates: [],
   };
   private listeners = new Set<Listener>();
   private envelopes = new Map<string, Envelope>();
@@ -73,6 +76,7 @@ export class Store {
     const cycleAnswers: CycleAnswer[] = [];
     const doses: Dose[] = [];
     const customProducts: Product[] = [];
+    const noteStates: NoteState[] = [];
     let profile: Profile = { lifeStage: 'cycling' };
     let settings: Settings = DEFAULT_SETTINGS;
     for (const e of this.envelopes.values()) {
@@ -86,12 +90,13 @@ export class Store {
         case 'cycleAnswer': cycleAnswers.push(e.data as CycleAnswer); break;
         case 'dose': doses.push(e.data as Dose); break;
         case 'product': customProducts.push(e.data as Product); break;
+        case 'noteState': noteStates.push(e.data as NoteState); break;
       }
     }
     predictions.sort((a, b) => a.fromStart.localeCompare(b.fromStart));
     sex.sort((a, b) => a.date.localeCompare(b.date));
     doses.sort((a, b) => a.time - b.time);
-    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts };
+    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts, noteStates };
     this.listeners.forEach((l) => l());
   }
 
@@ -167,6 +172,10 @@ export class Store {
 
   async saveProduct(p: Product): Promise<void> {
     await this.write(p.id, 'product', { ...p, custom: true });
+  }
+
+  async dismissNote(noteId: string, evidence: ISODate): Promise<void> {
+    await this.write(await this.idFor(`note:${noteId}`), 'noteState', { noteId, evidence, dismissedAt: Date.now() });
   }
 
   async answerMissedLog(cycleStart: ISODate): Promise<void> {

@@ -24,6 +24,7 @@ interface Props {
   onSaveDose: (d: Omit<Dose, 'id'> & { id?: string }) => Promise<void>;
   onDeleteDose: (d: Dose) => Promise<void>;
   onUpdateDay: (date: ISODate, patch: Partial<DayLog>) => Promise<void>;
+  onSaveNote: (date: ISODate, text: string) => Promise<void>;
   onSaveSex: (log: Omit<SexLog, 'id'> & { id?: string }) => Promise<void>;
   onDeleteSex: (log: SexLog) => Promise<void>;
   onOpenCheckIn: (date: ISODate, only?: StepKey[]) => void;
@@ -108,7 +109,7 @@ export function LogSheet(props: Props) {
         )}
 
         {view === 'note' && (
-          <NoteForm day={day} onSave={async (note) => { await onUpdateDay(date, { note }); savedThenClose(); }} />
+          <NoteForm day={day} onSave={async (note) => { await props.onSaveNote(date, note); savedThenClose(); }} />
         )}
 
         <p class="small" aria-live="polite" style={{ minHeight: '1.4em' }}>{flash && `✓ ${flash}`}</p>

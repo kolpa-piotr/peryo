@@ -5,7 +5,15 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 **Not a medical device and not contraception.**
 
-## Status: Phase 3 – Pain and painkillers ✅
+## Status: Phase 4 – Rules engine ✅
+
+Phase 4 added the safety layer: health notes (Info / Worth checking / Get checked today) from the rule set with
+fixed copy (`src/engine/health.ts`, `t.health`), the full-screen urgent sheet, the crisis screen (112, 116 123,
+800 70 2222 — checked on gov.pl 6 Dec 2026) opened by the on-phone note scan or from You, symptom patterns by
+phase (C-PASS adaptation, `src/engine/patterns.ts`), the "When things show up" chart, and a golden set of
+synthetic histories (`src/engine/testkit.ts`). 108 tests.
+
+### Phase 3 – Pain and painkillers ✅
 
 Phase 3 added: painkiller logging (+ sheet and the Today card), "My medicines" in You (catalog + her own
 product from the pack's leaflet), leaflet lines next to what was logged, fixed safety displays (over the

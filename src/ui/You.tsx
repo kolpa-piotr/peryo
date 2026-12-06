@@ -8,7 +8,9 @@ import { t } from '../strings';
 
 const STAGES = Object.keys(t.lifeStage) as LifeStage[];
 
-export function You({ store, profile, settings, products }: { store: Store; profile: Profile; settings: Settings; products: Product[] }) {
+export function You({ store, profile, settings, products, onCrisis }: {
+  store: Store; profile: Profile; settings: Settings; products: Product[]; onCrisis: () => void;
+}) {
   const [confirm, setConfirm] = useState(0);
   const [adding, setAdding] = useState(false);
   const myIds = settings.myMedicines ?? DEFAULT_MY_MEDICINES;
@@ -98,6 +100,11 @@ export function You({ store, profile, settings, products }: { store: Store; prof
           {confirm === 0 ? t.you.deleteAll : confirm === 1 ? t.you.deleteConfirm : t.you.deleteConfirm2}
         </button>
       </section>
+
+      <button class="tile tile-forest" style={{ minHeight: '80px' }} onClick={onCrisis}>
+        <span class="tile-title">{t.crisis.link}</span>
+        <span style={{ fontSize: '15px', fontWeight: 600 }}>{t.crisis.linkSub}</span>
+      </button>
 
       <p class="disclaimer">{t.you.version}</p>
       <p class="disclaimer">{t.disclaimer}</p>

@@ -3,6 +3,7 @@
  * by copying this object. Health notes and crisis copy (phase 4) will live here too,
  * fixed and human-written — never generated.
  */
+import type { NoteId } from './engine/health';
 import type {
   BreastChange, Breasts, DayShape, Discharge, DischargeUnusual, Flow, HeavySign, LifeStage, MoodItem,
   OtherPain, ReliefHelped, ReliefTried, Side, Skin,
@@ -112,7 +113,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete all data on this device? This can’t be undone.',
     deleteConfirm2: 'Really delete? There is no backup yet.',
-    version: 'Peryo 0.3 · phase 3 (this device only)',
+    version: 'Peryo 0.4 · phase 4 (this device only)',
   },
 
   setup: {
@@ -277,7 +278,7 @@ export const t = {
     helpedQ: 'Did it help?',
     helped: { yes: 'Yes', partly: 'Partly', no: 'No' },
     remove: 'Remove',
-    todayCount: (n: number, time?: string) => (n === 0 ? 'none today' : `today${time ? `, ${time}` : ''}`),
+    todayCount: (n: number, time?: string) => (n === 0 ? 'today' : `today${time ? `, ${time}` : ''}`),
     standing: 'Peryo shows what you logged next to what the leaflet says. It never works out a dose — follow the leaflet or your doctor or pharmacist.',
   },
 
@@ -340,6 +341,100 @@ export const t = {
     fromPack: 'Copy these from the leaflet in the pack. Leave a field empty if you’re not sure.',
     save: 'Add medicine',
     cancel: 'Cancel',
+  },
+
+  /**
+   * Health notes — fixed, human-written copy keyed by rule. Never generated or reworded by AI.
+   * Never a diagnosis, never "abnormal". `n`, `of` and `items` come from the rules engine.
+   */
+  health: {
+    level: { info: 'Good to know', check: 'Worth checking', urgent: 'Get checked today' },
+    readMore: 'Read more',
+    gotIt: 'Got it',
+    whatToDo: 'What you can do',
+    doctor: 'In Poland you can see a gynaecologist on the NFZ without a referral, or start with your GP (lekarz POZ).',
+    notDiagnosis: 'Peryo describes your own logs. It can’t tell what’s causing them — a doctor can.',
+    sectionTitle: 'Health notes',
+    none: 'Nothing to flag from your logs right now.',
+    notes: {
+      cycle_short: { title: 'Shorter cycles', body: (n: number, of: number) => `${n} of your last ${of} cycles were shorter than 24 days. If that’s new or unexpected, it’s worth mentioning to a doctor or gynaecologist.` },
+      cycle_long: { title: 'Longer cycles', body: (n: number, of: number) => `${n} of your last ${of} cycles were longer than 38 days. If that’s new or unexpected, it’s worth mentioning to a doctor or gynaecologist.` },
+      cycle_spread: { title: 'Your cycle length varies', body: (n: number) => `Your recent cycles varied by ${n} days between the shortest and the longest. Some variation is common. If it keeps up or bothers you, a doctor can look into possible causes.` },
+      no_period: { title: 'No period for a while', body: (n: number) => `It’s been ${n} days since your last logged period. If there’s any chance of pregnancy, a test can help. If a period wasn’t logged, you can add it in the calendar. Otherwise it’s worth seeing a doctor or gynaecologist.` },
+      long_bleed_once: { title: 'A longer period', body: (n: number) => `Your last period lasted ${n} days. Periods usually last up to 8 days. If it happens again, it’s worth mentioning to a doctor.` },
+      long_bleed: { title: 'Longer periods', body: (n: number) => `Your period has lasted longer than 8 days more than once recently (up to ${n} days). It’s worth mentioning to a doctor or gynaecologist.` },
+      heavy: { title: 'Heavy bleeding that affected your day', body: () => 'You logged signs of heavy bleeding on a period that affected your work or plans. Heavy periods are common and can be helped — it’s worth talking to a doctor or gynaecologist.' },
+      heavy_repeat: { title: 'Heavy periods', body: (n: number) => `Heavy bleeding affected your days in ${n} cycles. It’s worth seeing a doctor or gynaecologist — they may suggest a simple blood test to check your iron.` },
+      between_periods: { title: 'Bleeding between periods', body: (n: number) => `You logged bleeding or spotting between periods in ${n} cycles. It’s worth getting this checked by a doctor or gynaecologist.` },
+      between_45: { title: 'Bleeding between periods', body: () => 'You logged bleeding between periods. From your mid-40s, any bleeding between periods is worth getting checked by a doctor or gynaecologist.' },
+      after_sex: { title: 'Bleeding after sex', body: () => 'You logged bleeding after sex. Even if it happened once, it’s worth getting checked by a doctor or gynaecologist.' },
+      urgent_late_bleed_pain: { title: 'Please get checked today', body: () => 'A late period together with unusual bleeding and tummy pain needs checking the same day, especially if there’s any chance you could be pregnant. See a doctor or go to an emergency department today. If the pain is severe or you feel faint, call 112.' },
+      pain_outside: { title: 'Pain outside your period', body: (n: number) => `You logged pain before your period or on non-period days in ${n} cycles. It’s worth mentioning to a doctor or gynaecologist.` },
+      pain_bowel_urination: { title: 'Pain with bowel movements or peeing', body: (n: number) => `You logged pain with bowel movements or when peeing on ${n} days. It’s worth mentioning to a doctor or gynaecologist.` },
+      pain_sex_once: { title: 'Pain during sex', body: () => 'You logged pain during sex. If it happens again, it’s worth mentioning to a doctor or gynaecologist.' },
+      pain_sex: { title: 'Pain during sex', body: (n: number) => `You logged pain during sex ${n} times. It’s worth mentioning to a doctor or gynaecologist — it can be looked into.` },
+      relief_not_helping: { title: 'Painkillers not helping enough', body: (n: number) => `In ${n} cycles in a row, painkillers didn’t help much. It’s worth talking to a doctor or gynaecologist about your period pain.` },
+      pain_impact: { title: 'Pain affecting your days', body: (n: number) => `Pain affected your work or plans in ${n} cycles. You don’t have to just put up with it — a doctor or gynaecologist can help.` },
+      urgent_one_sided: { title: 'Please get checked today', body: () => 'Sudden, strong pain on one side of your lower tummy needs checking the same day. See a doctor or go to an emergency department today. If it’s very bad or you feel faint, call 112.' },
+      shoulder_tip: { title: 'Shoulder-tip pain around your period', body: (n: number) => `You logged shoulder-tip pain around your period in ${n} cycles. It’s worth mentioning to a doctor or gynaecologist.` },
+      discharge_fishy_grey: { title: 'Unusual discharge', body: (n: number) => `You logged grey discharge or a fishy smell on ${n} days. It’s worth getting checked — a pharmacist, doctor or gynaecologist can help.` },
+      discharge_green: { title: 'Unusual discharge', body: (n: number) => `You logged green, yellow or frothy discharge on ${n} days. It’s worth getting checked by a doctor, gynaecologist or a sexual health clinic.` },
+      discharge_curdy: { title: 'Thick white discharge with itching', body: () => 'You logged thick white discharge with itching. A pharmacist can advise. If it keeps coming back or doesn’t get better, see a doctor.' },
+      discharge_curdy_repeat: { title: 'Itching and thick discharge keep coming back', body: (n: number) => `You logged thick white discharge with itching in ${n} cycles. It’s worth seeing a doctor or gynaecologist.` },
+      discharge_with_pain: { title: 'Unusual discharge with pain or bleeding', body: () => 'You logged unusual discharge around the same time as pelvic pain or bleeding between periods. It’s worth seeing a doctor or gynaecologist soon.' },
+      urgent_discharge_fever: { title: 'Please get checked today', body: () => 'Unusual discharge together with a fever and pain in your lower tummy needs checking the same day. See a doctor or go to an emergency department today. If you feel very unwell, call 112.' },
+      discharge_recurrent: { title: 'Unusual discharge, again and again', body: (n: number) => `You logged unusual discharge in ${n} cycles over the last year. It’s worth seeing a doctor or gynaecologist.` },
+      breast_change: { title: 'A change in your breast', body: () => 'You logged a change in your breast. Please book an appointment with a doctor soon, whatever the time in your cycle.' },
+      breast_hot_red: { title: 'A hot or red breast', body: () => 'You logged a breast that feels hot or looks red. It’s worth seeing a doctor soon. If you also have a fever, get checked the same day.' },
+      urgent_breast_fever: { title: 'Please get checked today', body: () => 'A hot, red breast together with a fever needs checking the same day. See a doctor today. If you feel very unwell, call 112.' },
+      breast_one_side: { title: 'Breast pain on one side', body: (n: number) => `You logged breast pain on one side on several days in ${n} cycles. It’s worth mentioning to a doctor.` },
+      breast_premenstrual: { title: 'Tender breasts before your period', body: (n: number, of: number) => `Your breasts tend to feel tender in the week before your period (${n} of ${of} cycles). This is very common and usually eases once the period starts.` },
+      mood_premenstrual: { title: 'Mood before your period', body: (n: number, of: number, items: string) => `${items} rose in the week before your period in ${n} of your last ${of} cycles. If it’s affecting your life, it’s worth talking to a doctor — your logs can help show the pattern.` },
+      mood_all_cycle: { title: 'Low mood across your cycle', body: (n: number) => `You logged low mood or anxiety through most of your cycle in ${n} cycles. It doesn’t seem tied to your cycle, and it’s worth talking to a doctor or someone you trust. If you ever feel unsafe, Crisis help in You has numbers you can call any time.` },
+      cycles_more_variable: { title: 'Cycles changing', body: () => 'Your cycle length has jumped by a week or more a few times this year. This is common from your 40s. If it bothers you, a doctor can talk it through.' },
+    } satisfies Record<NoteId, { title: string; body: (...a: never[]) => string }>,
+    moodNames: { irritability: 'Irritability', low: 'Low mood', anxiety: 'Anxiety', swings: 'Mood swings' } as Record<string, string>,
+  },
+
+  /** Fixed urgent sheet — over any screen. */
+  urgent: {
+    callNow: 'Call 112',
+    understood: 'I understand',
+    sub: 'Peryo can’t tell what’s happening — but these signs together should be seen by a doctor today.',
+  },
+
+  /** Fixed crisis screen — no AI, numbers checked 6 Dec 2026 on gov.pl. */
+  crisis: {
+    title: 'You don’t have to carry this alone',
+    lead: 'It sounds like things are really hard right now. Talking to someone can help, and you can call at any time.',
+    danger: 'If you might act on these thoughts or you’re in danger now, call 112.',
+    call112: 'Call 112 — emergency',
+    lines: [
+      { tel: '116123', label: '116 123', sub: 'Support line for adults in emotional crisis · free, anonymous, any time' },
+      { tel: '800702222', label: '800 70 2222', sub: 'Centrum Wsparcia · psychologists, free, 24/7' },
+    ],
+    chat: 'You can also chat online at 116sos.pl.',
+    trusted: 'It can also help to tell someone you trust how you’re feeling — a partner, a friend or family.',
+    close: 'Close',
+    link: 'Crisis help',
+    linkSub: 'Numbers you can call any time',
+  },
+
+  patterns: {
+    title: 'Patterns',
+    needMore: (n: number) => `Log check-ins for ${n} more cycle${n === 1 ? '' : 's'} and we can start looking for patterns.`,
+    none: 'No clear patterns in your logs yet.',
+    consistent: (s: string, n: number, of: number) => `${s} tends to rise in the week before your period — in ${n} of your last ${of} cycles.`,
+    emerging: (s: string) => `Early sign: ${s.toLowerCase()} rose in the week before your period once. We’ll see if it repeats.`,
+    names: {
+      cramps: 'Cramps', lower_back: 'Lower back pain', headache: 'Headaches', legs: 'Heavy legs', breasts: 'Breast tenderness', acne: 'Breakouts',
+      mood_irritability: 'Irritability', mood_low: 'Low mood', mood_anxiety: 'Anxiety', mood_swings: 'Mood swings',
+    } as Record<string, string>,
+    chartTitle: 'When things show up',
+    chartSub: 'How often each one appeared in each estimated phase. Bigger dot = more often.',
+    chartRows: { cramps: 'Cramps', lower_back: 'Lower back', mood_low: 'Low mood', breasts: 'Breasts', desire: 'Desire' } as Record<string, string>,
+    chartCols: ['Period', 'Before', 'Ovulation', 'After'],
+    chartNeed: 'Log check-ins through a full cycle to see this.',
   },
 
   disclaimer: 'Peryo is an awareness tool. It isn’t a medical device and isn’t contraception.',

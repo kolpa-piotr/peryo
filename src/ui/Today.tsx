@@ -3,6 +3,8 @@ import type { Prediction } from '../engine/predict';
 import type { DayLog, Settings } from '../data/types';
 import type { PainkillerFacts } from '../engine/painkillers';
 import { SafetyCards, clock } from './Painkillers';
+import type { HealthNote } from '../engine/health';
+import { HealthNoteCard } from './Safety';
 import { t } from '../strings';
 import { IconEgg } from './icons';
 
@@ -16,9 +18,13 @@ interface Props {
   onCheckIn: () => void;
   pkFacts: PainkillerFacts;
   onPainkillers: () => void;
+  note?: HealthNote;
+  onOpenNote: (n: HealthNote) => void;
 }
 
-export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers }: Props) {
+export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers, note, onOpenNote }: Props) {
+  // One prompt at a time: a "worth checking" note beats the missed-log question, which beats an info note
+  const showNote = note && (note.level === 'check' || !p.missedLogQuestion);
   const showPhases = track.phases;
   const now = todayISO();
   const longDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -49,7 +55,8 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
           </div>
 
           {/* One prompt card at a time, only when needed */}
-          {p.missedLogQuestion && (
+          {showNote && <HealthNoteCard note={note!} onOpen={() => onOpenNote(note!)} />}
+          {!showNote && p.missedLogQuestion && (
             <div class="prompt" role="region" aria-label="Question">
               <p style={{ fontSize: '18px', fontWeight: 800 }}>{t.today.missedQ(fmtShort(p.missedLogQuestion))}</p>
               <p class="small">{t.today.missedSub}</p>

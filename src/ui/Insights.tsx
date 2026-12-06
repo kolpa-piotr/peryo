@@ -1,15 +1,20 @@
 import { diffDays, fmtShort } from '../lib/dates';
 import type { Prediction } from '../engine/predict';
-import type { DayLog, Dose, PredictionSnapshot } from '../data/types';
+import type { DayLog, Dose, PredictionSnapshot, SexLog } from '../data/types';
+import type { HealthNote } from '../engine/health';
+import { findPatterns, phaseRates, type ChartSymptom, type PhaseKey } from '../engine/patterns';
+import { HealthNoteCard } from './Safety';
 import type { Product } from '../data/products';
 import type { ISODate } from '../lib/dates';
 import { useState } from 'preact/hooks';
+import { Fragment } from 'preact';
 import { t } from '../strings';
 import { PainRelief } from './PainRelief';
 import { IconChevron } from './icons';
 
-export function Insights({ p, snapshots, days, doses, products }: {
+export function Insights({ p, snapshots, days, doses, products, sex, notes, onOpenNote }: {
   p: Prediction; snapshots: PredictionSnapshot[]; days: Map<ISODate, DayLog>; doses: Dose[]; products: Product[];
+  sex: SexLog[]; notes: HealthNote[]; onOpenNote: (n: HealthNote) => void;
 }) {
   const [sub, setSub] = useState<'pain' | null>(null);
   if (sub === 'pain') return <PainRelief p={p} days={days} doses={doses} products={products} onBack={() => setSub(null)} />;
@@ -63,6 +68,16 @@ export function Insights({ p, snapshots, days, doses, products }: {
         )}
       </section>
 
+      <Patterns p={p} days={days} />
+      <PhaseChart p={p} days={days} sex={sex} />
+
+      <section class="card">
+        <h2 class="h2">{t.health.sectionTitle}</h2>
+        {notes.length === 0
+          ? <p class="small">{t.health.none}</p>
+          : notes.map((n) => <HealthNoteCard key={n.id} note={n} onOpen={() => onOpenNote(n)} />)}
+      </section>
+
       <button class="tile tile-slate" style={{ minHeight: '96px', flexDirection: 'row', alignItems: 'center' }} onClick={() => setSub('pain')}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           <span class="tile-title">{t.painRelief.title}</span>
@@ -82,5 +97,60 @@ export function Insights({ p, snapshots, days, doses, products }: {
 
       <p class="small">{usable < 2 ? t.insights.needMore(2 - usable) : t.insights.aiSoon}</p>
     </main>
+  );
+}
+
+function Patterns({ p, days }: { p: Prediction; days: Map<ISODate, DayLog> }) {
+  const r = findPatterns(p.cycles, days);
+  return (
+    <section class="card">
+      <h2 class="h2">{t.patterns.title}</h2>
+      {r.needMore > 0 ? <p class="small">{t.patterns.needMore(r.needMore)}</p>
+        : r.patterns.length === 0 ? <p class="small">{t.patterns.none}</p>
+        : r.patterns.map((x) => (
+          <div key={x.symptom} class="card-soft" style={{ gap: '4px' }}>
+            <p style={{ fontSize: '16px', fontWeight: 700 }}>
+              {x.status === 'consistent'
+                ? t.patterns.consistent(t.patterns.names[x.symptom], x.cyclesElevated, x.cyclesEligible)
+                : t.patterns.emerging(t.patterns.names[x.symptom])}
+            </p>
+          </div>
+        ))}
+    </section>
+  );
+}
+
+function PhaseChart({ p, days, sex }: { p: Prediction; days: Map<ISODate, DayLog>; sex: SexLog[] }) {
+  const { rates, cyclesUsed } = phaseRates(p.cycles, days, sex);
+  const rows: ChartSymptom[] = ['cramps', 'lower_back', 'mood_low', 'breasts', 'desire'];
+  const cols: PhaseKey[] = ['period', 'before', 'egg', 'after'];
+  const shown = rows.filter((r) => Object.keys(rates[r]).length > 0);
+  return (
+    <section class="card">
+      <h2 class="h2">{t.patterns.chartTitle}</h2>
+      {cyclesUsed === 0 || !shown.length ? <p class="small">{t.patterns.chartNeed}</p> : (
+        <>
+          <div class="dotgrid" role="table" aria-label={t.patterns.chartTitle}>
+            <span />
+            {t.patterns.chartCols.map((c) => <span key={c} class="h" role="columnheader">{c}</span>)}
+            {shown.map((r) => (
+              <Fragment key={r}>
+                <span class="r" role="rowheader">{t.patterns.chartRows[r]}</span>
+                {cols.map((c) => {
+                  const v = rates[r][c] ?? 0;
+                  const size = v > 0 ? 8 + Math.round(v * 22) : 4;
+                  return (
+                    <span key={r + c} class="c" role="cell" aria-label={`${t.patterns.chartRows[r]}, ${c}: ${Math.round(v * 100)}%`}>
+                      <i style={{ width: `${size}px`, height: `${size}px`, opacity: v > 0 ? 1 : 0.25 }} />
+                    </span>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </div>
+          <p class="small">{t.patterns.chartSub}</p>
+        </>
+      )}
+    </section>
   );
 }

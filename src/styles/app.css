@@ -258,3 +258,27 @@ h1, h2, h3, p { margin: 0; }
 .backlink { border: 0; background: transparent; color: var(--fg); font-weight: 700; font-size: 16px; min-height: 44px; padding: 0; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; }
 .day .ckd { position: absolute; top: 4px; right: 6px; width: 6px; height: 6px; border-radius: 3px; background: var(--forest); }
 @media (prefers-color-scheme: dark) { .day .ckd { background: #8fc3ad; } }
+
+/* ── Safety layer ──────────────────────────────────── */
+.note-card { border: 2px solid var(--deep-pink); background: var(--pink-soft); color: var(--ink); border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; text-align: left; width: 100%; }
+.note-card.info { border-color: var(--slate); background: var(--blue-softer); color: var(--fg); }
+.note-card .lvl { font-size: 14px; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase; color: var(--deep-pink); }
+.note-card.info .lvl { color: var(--muted); }
+.note-card.urgent { border-color: var(--berry); background: var(--berry); color: var(--white); }
+.note-card.urgent .lvl { color: var(--white); }
+.note-card strong { font-size: 18px; font-weight: 800; }
+.full { position: fixed; inset: 0; z-index: 40; overflow-y: auto; color: var(--white); }
+.full.berry { background: var(--berry); }
+.full.forest { background: var(--forest); }
+.full-inner { max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: calc(28px + var(--safe-t)) 22px calc(24px + var(--safe-b)); display: flex; flex-direction: column; gap: 16px; }
+.full h1 { font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1.02; letter-spacing: -1px; }
+.full p { font-size: 18px; font-weight: 600; line-height: 1.45; }
+.callbtn { display: flex; flex-direction: column; justify-content: center; min-height: 64px; border-radius: 24px; background: var(--white); color: var(--ink); text-decoration: none; padding: 12px 18px; font-size: 20px; font-weight: 800; }
+.callbtn small { font-size: 15px; font-weight: 600; color: var(--body); }
+.callbtn.pink { background: var(--pink); }
+.ghost { min-height: 52px; border-radius: 26px; border: 1.5px solid rgba(255,255,255,0.7); background: transparent; color: var(--white); font-size: 17px; font-weight: 700; }
+.dotgrid { display: grid; grid-template-columns: 96px repeat(4, minmax(0, 1fr)); gap: 8px 4px; align-items: center; }
+.dotgrid .h { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; }
+.dotgrid .r { font-size: 15px; font-weight: 700; }
+.dotgrid .c { display: flex; justify-content: center; align-items: center; height: 34px; }
+.dotgrid .c i { display: block; border-radius: 50%; background: var(--deep-pink); }

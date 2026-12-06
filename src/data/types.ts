@@ -104,6 +104,8 @@ export interface DayLog {
   lhTest?: TestResult;
   pregnancyTest?: TestResult;
   note?: string;
+  /** set on the phone when the crisis scan matched this note — it is never sent to AI */
+  noteFlagged?: boolean;
   checkInDone?: boolean;
 }
 
@@ -130,6 +132,13 @@ export interface Dose {
   count: number;
   reason?: DoseReason;
   helped?: 'yes' | 'partly' | 'no';
+}
+
+/** A health note she dismissed — tied to the evidence date, so newer evidence brings it back. */
+export interface NoteState {
+  noteId: string;
+  evidence: ISODate;
+  dismissedAt: number;
 }
 
 /** Her answer to "Did you have a period around <date>?" — "no" means the long cycle is real. */
@@ -175,6 +184,7 @@ export interface RecordMap {
   cycleAnswer: CycleAnswer;
   dose: Dose;
   product: Product;
+  noteState: NoteState;
 }
 export type RecordType = keyof RecordMap;
 
