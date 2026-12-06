@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import { deriveKeys, generateDataKey, open, randomId, seal, type VaultKeys } from './crypto';
+import { deriveKeys, generateDataKey, importRawKey, open, randomId, seal, type VaultKeys } from './crypto';
 import type { Envelope } from './types';
 
 /**
@@ -26,7 +26,7 @@ const DB_NAME = 'peryo';
 export class Vault {
   private constructor(
     private db: IDBPDatabase<PeryoDB>,
-    readonly keys: VaultKeys,
+    public keys: VaultKeys,
     readonly deviceId: string,
   ) {}
 
@@ -71,6 +71,30 @@ export class Vault {
 
   async remove(id: string): Promise<void> {
     await this.db.delete('records', id);
+  }
+
+  /** Plain (non-secret) settings such as the sync config. */
+  async getMeta<T>(key: string): Promise<T | undefined> {
+    return (await this.db.get('meta', key)) as T | undefined;
+  }
+
+  async setMeta(key: string, value: unknown): Promise<void> {
+    await this.db.put('meta', value, key);
+  }
+
+  async countRecords(): Promise<number> {
+    return this.db.count('records');
+  }
+
+  /**
+   * Pairing: adopt the data key scanned from the iPhone's QR code. This device's own (empty) data is
+   * dropped first, then the iPhone's key replaces the local one so both devices share one vault.
+   */
+  async adoptKey(raw: Uint8Array): Promise<void> {
+    const key = await importRawKey(raw);
+    await this.db.clear('records');
+    await this.db.put('meta', key, 'dataKey');
+    this.keys = await deriveKeys(key);
   }
 
   /** Raw stored rows — used by tests to prove nothing is stored in the clear. */

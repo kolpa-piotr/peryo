@@ -134,6 +134,13 @@ export interface Dose {
   helped?: 'yes' | 'partly' | 'no';
 }
 
+/** A paired iPhone or iPad (spec: Device — name, last sync). */
+export interface DeviceInfo {
+  deviceId: string;
+  name: string;
+  lastSync: number;
+}
+
 /** A health note she dismissed — tied to the evidence date, so newer evidence brings it back. */
 export interface NoteState {
   noteId: string;
@@ -185,6 +192,7 @@ export interface RecordMap {
   dose: Dose;
   product: Product;
   noteState: NoteState;
+  device: DeviceInfo;
 }
 export type RecordType = keyof RecordMap;
 
@@ -196,6 +204,8 @@ export interface Envelope<T extends RecordType = RecordType> {
   deviceId: string;
   schema: number;
   deleted?: boolean;
+  /** day records only: when each field last changed, so iPhone and iPad edits merge field by field */
+  ft?: Record<string, number>;
   data: RecordMap[T];
 }
 

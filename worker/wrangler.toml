@@ -1,0 +1,18 @@
+# Peryo sync relay. Deployed by .github/workflows/deploy.yml (the KV id is filled in by the workflow).
+name = "peryo-sync"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+# Keep request bodies out of logs
+logpush = false
+
+[observability]
+enabled = false
+
+[vars]
+ALLOWED_ORIGIN = "https://kolpa-piotr.github.io"
+MAX_VAULTS = "2"
+
+[[kv_namespaces]]
+binding = "VAULT"
+id = "__KV_ID__"

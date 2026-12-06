@@ -4,6 +4,8 @@ import { DEFAULT_SETTINGS, type Activity, type LifeStage, type Profile, type Set
 import { isValidISODate, today } from '../lib/dates';
 import { requestPersistentStorage } from '../data/db';
 import { t } from '../strings';
+import { WORKER_URL, type Sync } from '../data/sync';
+import { ScanPairing } from './Pairing';
 
 const STAGES = Object.keys(t.lifeStage) as LifeStage[];
 
@@ -12,8 +14,25 @@ function num(v: string, min: number, max: number): number | undefined {
   return v.trim() && Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : undefined;
 }
 
-export function Setup({ store }: { store: Store }) {
+export function Setup({ store, sync }: { store: Store; sync: Sync }) {
   const [step, setStep] = useState(0);
+  const [scan, setScan] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [pairMsg, setPairMsg] = useState<string | undefined>();
+
+  // iPad: adopt the iPhone's key from the QR code, then pull everything down
+  const pair = async (raw: Uint8Array) => {
+    setBusy(true);
+    try {
+      await store.adoptKey(raw);
+      raw.fill(0);
+      await sync.enable();
+      await requestPersistentStorage();
+      // When the iPhone's settings arrive, the app switches to Today by itself
+      if (!store.state.settings.setupDone) setPairMsg(sync.status.error ?? t.devices.nothingYet);
+    } finally { setBusy(false); }
+  };
+  if (scan) return <ScanPairing busy={busy} message={pairMsg} onCode={pair} onCancel={() => { setScan(false); setPairMsg(undefined); }} />;
   const [f, setF] = useState({ age: '', height: '', weight: '', activity: '' as Activity | '', lastStart: '', cycle: '', period: '' });
   const [stage, setStage] = useState<LifeStage>('cycling');
   const [track, setTrack] = useState<Settings['track']>(DEFAULT_SETTINGS.track);
@@ -45,6 +64,9 @@ export function Setup({ store }: { store: Store }) {
           <p style={{ fontSize: '19px', fontWeight: 600 }}>{t.setup.welcomeSub}</p>
           <div class="spacer" />
           <button class="pill pill-pink" onClick={() => setStep(1)}>{t.setup.start}</button>
+          {WORKER_URL && (
+            <button class="pill" style={{ borderColor: 'var(--white)', color: 'var(--white)' }} onClick={() => setScan(true)}>{t.devices.alreadyUse}</button>
+          )}
           <p style={{ fontSize: '14px', fontWeight: 600, opacity: 0.85 }}>{t.disclaimer}</p>
         </div>
       </div>

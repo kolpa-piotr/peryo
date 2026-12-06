@@ -3,15 +3,23 @@ import type { Store } from '../data/store';
 import type { LifeStage, Profile, Settings } from '../data/types';
 import { DEFAULT_MY_MEDICINES, INGREDIENT_NAMES, type Ingredient, type Product, type Unit } from '../data/products';
 import { randomId } from '../data/crypto';
+import type { DayLog, DeviceInfo } from '../data/types';
+import { WORKER_URL, type Sync } from '../data/sync';
+import { daysCsv, makeBackup, restoreBackup, shareFile } from '../data/backup';
+import { ShowPairingQR } from './Pairing';
+import type { ISODate } from '../lib/dates';
 import { today } from '../lib/dates';
 import { t } from '../strings';
 
 const STAGES = Object.keys(t.lifeStage) as LifeStage[];
 
-export function You({ store, profile, settings, products, onCrisis }: {
-  store: Store; profile: Profile; settings: Settings; products: Product[]; onCrisis: () => void;
+export function You({ store, sync, profile, settings, products, devices, days, onCrisis }: {
+  store: Store; sync: Sync; profile: Profile; settings: Settings; products: Product[];
+  devices: DeviceInfo[]; days: Map<ISODate, DayLog>; onCrisis: () => void;
 }) {
   const [confirm, setConfirm] = useState(0);
+  const [qr, setQr] = useState(false);
+  const [msg, setMsg] = useState('');
   const [adding, setAdding] = useState(false);
   const myIds = settings.myMedicines ?? DEFAULT_MY_MEDICINES;
   const toggleMed = (id: string) => store.saveSettings({
@@ -21,20 +29,34 @@ export function You({ store, profile, settings, products, onCrisis }: {
   const setStage = (s: LifeStage) =>
     store.saveProfile({ ...profile, lifeStage: s, lifeStageSince: s === profile.lifeStage ? profile.lifeStageSince : today() });
 
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(store.exportPlain(), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `export-${today()}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const exportJson = () =>
+    shareFile(new Blob([JSON.stringify(store.exportPlain(), null, 2)], { type: 'application/json' }), `export-${today()}.json`);
+  const exportCsv = () => shareFile(new Blob([daysCsv(days.values())], { type: 'text/csv' }), `export-${today()}.csv`);
+  const backup = async () => shareFile(await makeBackup(store), `peryo-backup-${today()}.peryo`);
+  const restore = async (e: Event) => {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (!f) return;
+    try {
+      const r = await restoreBackup(store, await f.text());
+      setMsg(t.backup.restored(r.added));
+      sync.schedule(500);
+    } catch (err) { setMsg((err as Error).message); }
+    (e.target as HTMLInputElement).value = '';
   };
 
   const del = async () => {
     if (confirm < 2) return setConfirm(confirm + 1);
+    // Spec: Delete everything wipes both devices and the server copy
+    try { await sync.deleteRemote(); } catch { /* offline: the server copy expires with the tombstone later */ }
     await store.wipeEverything();
     location.reload();
+  };
+
+  const st = sync.status;
+  const ago = (ms?: number) => {
+    if (!ms) return t.devices.never;
+    const m = Math.round((Date.now() - ms) / 60000);
+    return t.devices.last(m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`);
   };
 
   return (
@@ -92,9 +114,47 @@ export function You({ store, profile, settings, products, onCrisis }: {
         </section>
       )}
 
+      <section class="card">
+        <h2 class="h2">{t.devices.title}</h2>
+        {!WORKER_URL ? <p class="small">{t.devices.notDeployed}</p> : !st.enabled ? (
+          <>
+            <p class="small">{t.devices.offIntro}</p>
+            <button class="pill pill-primary" style={{ alignSelf: 'flex-start' }} onClick={() => sync.enable()}>{t.devices.turnOn}</button>
+          </>
+        ) : (
+          <>
+            <p style={{ fontSize: '17px', fontWeight: 800 }} role="status">{t.devices.status[st.state]}</p>
+            <p class="small">{st.state === 'error' && st.error ? st.error : ago(st.lastSync)}</p>
+            <div>
+              {devices.map((d) => (
+                <div class="toggle" key={d.deviceId}>
+                  <div><strong>{d.name}{d.deviceId === store.deviceId ? ` (${t.devices.thisDevice})` : ''}</strong><div class="sub">{ago(d.lastSync)}</div></div>
+                </div>
+              ))}
+            </div>
+            <div class="row">
+              <button class="pill pill-primary" onClick={async () => { await sync.syncNow(); setQr(true); }}>{t.devices.connect}</button>
+              <button class="pill" onClick={() => sync.syncNow()}>{t.devices.syncNow}</button>
+            </div>
+            <button class="pill" style={{ alignSelf: 'flex-start' }} onClick={() => sync.disable()}>{t.devices.turnOff}</button>
+          </>
+        )}
+      </section>
+      {qr && <ShowPairingQR store={store} onClose={() => setQr(false)} />}
+
       <section class="card-soft">
         <h2 class="h2">{t.you.yourData}</h2>
-        <button class="pill" style={{ alignSelf: 'flex-start' }} onClick={exportJson}>{t.you.export}</button>
+        <button class="pill pill-primary" style={{ alignSelf: 'flex-start' }} onClick={backup}>{t.backup.save}</button>
+        <p class="disclaimer">{t.backup.saveSub}</p>
+        <label class="pill" style={{ alignSelf: 'flex-start', cursor: 'pointer' }}>
+          {t.backup.restore}
+          <input type="file" accept=".peryo,application/octet-stream,application/json" style={{ position: 'absolute', left: '-9999px' }} onChange={restore} />
+        </label>
+        {msg && <p class="small" role="status">{msg}</p>}
+        <div class="row" style={{ marginTop: '8px' }}>
+          <button class="pill" onClick={exportCsv}>{t.backup.exportCsv}</button>
+          <button class="pill" onClick={exportJson}>{t.you.export}</button>
+        </div>
         <p class="disclaimer">{t.you.exportSub}</p>
         <button class="pill pill-danger" style={{ alignSelf: 'flex-start', marginTop: '8px' }} onClick={del}>
           {confirm === 0 ? t.you.deleteAll : confirm === 1 ? t.you.deleteConfirm : t.you.deleteConfirm2}

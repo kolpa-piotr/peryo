@@ -4,6 +4,7 @@ import { predict } from './engine/predict';
 import { painkillerFacts } from './engine/painkillers';
 import { crisisFlag, healthNotes, type HealthNote } from './engine/health';
 import { CrisisScreen, NoteSheet, UrgentSheet } from './ui/Safety';
+import type { Sync } from './data/sync';
 import { CATALOG, DEFAULT_MY_MEDICINES } from './data/products';
 import { today as todayISO, type ISODate } from './lib/dates';
 import { t } from './strings';
@@ -18,8 +19,10 @@ import { You } from './ui/You';
 
 type Tab = 'today' | 'calendar' | 'insights' | 'you';
 
-export function App({ store }: { store: Store }) {
+export function App({ store, sync }: { store: Store; sync: Sync }) {
   const s = useStore(store);
+  const [, bump] = useState(0);
+  useEffect(() => sync.subscribe(() => bump((n) => n + 1)), [sync]);
   const [tab, setTab] = useState<Tab>('today');
   const [sheet, setSheet] = useState<{ date: ISODate; view?: SheetView } | null>(null);
   const [checkIn, setCheckIn] = useState<{ date: ISODate; only?: StepKey[] } | null>(null);
@@ -71,7 +74,7 @@ export function App({ store }: { store: Store }) {
     }
   }, [p.lastStart]);
 
-  if (!s.settings.setupDone) return <Setup store={store} />;
+  if (!s.settings.setupDone) return <Setup store={store} sync={sync} />;
 
   const track = s.settings.track;
   const showPhases = track.phases;
@@ -107,7 +110,10 @@ export function App({ store }: { store: Store }) {
         <Insights p={p} snapshots={s.predictions} days={s.days} doses={s.doses} products={products}
           sex={track.sex ? s.sex : []} notes={notes} onOpenNote={(n) => setOpenNote(n)} />
       )}
-      {tab === 'you' && <You store={store} profile={s.profile} settings={s.settings} products={products} onCrisis={() => setCrisis(true)} />}
+      {tab === 'you' && (
+        <You store={store} sync={sync} profile={s.profile} settings={s.settings} products={products}
+          devices={s.devices} days={s.days} onCrisis={() => setCrisis(true)} />
+      )}
 
       <nav class="nav" aria-label="Main">
         {navBtn('today', t.tabs.today, IconToday)}

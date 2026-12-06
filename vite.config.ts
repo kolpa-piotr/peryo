@@ -35,6 +35,10 @@ function cspPlugin(): Plugin {
 // Relative base so the app works on any GitHub Pages path (user.github.io/<repo>/).
 export default defineConfig({
   base: './',
+  define: {
+    // The sync server's origin (https://peryo-sync.<name>.workers.dev), set by the deploy workflow. Empty = no sync.
+    __WORKER_URL__: JSON.stringify(WORKER_ORIGIN),
+  },
   plugins: [preact(), cspPlugin()],
   build: {
     target: 'safari16',
@@ -44,6 +48,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'worker/**/*.test.ts'],
   },
 });

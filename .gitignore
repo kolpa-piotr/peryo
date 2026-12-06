@@ -8,3 +8,9 @@ coverage
 *.backup
 export-*.json
 export-*.csv
+
+# wrangler local state
+.wrangler
+worker/.wrangler
+worker/wrangler.local.toml
+wrangler.log

@@ -8,6 +8,7 @@ import {
   type DayLog,
   type Dose,
   type NoteState,
+  type DeviceInfo,
   type Envelope,
   type PredictionSnapshot,
   type Profile,
@@ -34,6 +35,7 @@ export interface State {
   doses: Dose[];
   customProducts: Product[];
   noteStates: NoteState[];
+  devices: DeviceInfo[];
 }
 
 type Listener = () => void;
@@ -50,8 +52,11 @@ export class Store {
     doses: [],
     customProducts: [],
     noteStates: [],
+    devices: [],
   };
   private listeners = new Set<Listener>();
+  /** fired after every change made on this device (not after applying synced records) */
+  onLocalWrite: (() => void) | null = null;
   private envelopes = new Map<string, Envelope>();
 
   constructor(private vault: Vault) {}
@@ -77,6 +82,7 @@ export class Store {
     const doses: Dose[] = [];
     const customProducts: Product[] = [];
     const noteStates: NoteState[] = [];
+    const devices: DeviceInfo[] = [];
     let profile: Profile = { lifeStage: 'cycling' };
     let settings: Settings = DEFAULT_SETTINGS;
     for (const e of this.envelopes.values()) {
@@ -91,12 +97,13 @@ export class Store {
         case 'dose': doses.push(e.data as Dose); break;
         case 'product': customProducts.push(e.data as Product); break;
         case 'noteState': noteStates.push(e.data as NoteState); break;
+        case 'device': devices.push(e.data as DeviceInfo); break;
       }
     }
     predictions.sort((a, b) => a.fromStart.localeCompare(b.fromStart));
     sex.sort((a, b) => a.date.localeCompare(b.date));
     doses.sort((a, b) => a.time - b.time);
-    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts, noteStates };
+    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts, noteStates, devices };
     this.listeners.forEach((l) => l());
   }
 
@@ -105,19 +112,48 @@ export class Store {
     return () => this.listeners.delete(l);
   }
 
-  private async write<T extends RecordType>(id: string, type: T, data: RecordMap[T], deleted = false): Promise<void> {
+  private async write<T extends RecordType>(id: string, type: T, data: RecordMap[T], deleted = false, ft?: Record<string, number>, now = Date.now()): Promise<void> {
     const env: Envelope<T> = {
       id,
       type,
       data,
       deleted,
-      updatedAt: Date.now(),
+      updatedAt: now,
       deviceId: this.vault.deviceId,
       schema: SCHEMA_VERSION,
+      ...(ft ? { ft } : {}),
     };
     this.envelopes.set(id, env as Envelope);
     this.rebuild();
     await this.vault.put(env as Envelope);
+    this.onLocalWrite?.();
+  }
+
+  /** Every record including tombstones — what sync uploads. */
+  allEnvelopes(): Envelope[] {
+    return [...this.envelopes.values()];
+  }
+
+  /** Write records that came from the other device (already merged). */
+  async applyRemote(envs: Envelope[]): Promise<void> {
+    if (!envs.length) return;
+    for (const e of envs) {
+      this.envelopes.set(e.id, e);
+      await this.vault.put(e);
+    }
+    this.rebuild();
+  }
+
+  get deviceId(): string { return this.vault.deviceId; }
+  get keys() { return this.vault.keys; }
+  meta<T>(key: string) { return this.vault.getMeta<T>(key); }
+  setMeta(key: string, value: unknown) { return this.vault.setMeta(key, value); }
+
+  /** Pairing on a new device: take the iPhone's key and start from an empty store. */
+  async adoptKey(raw: Uint8Array): Promise<void> {
+    await this.vault.adoptKey(raw);
+    this.envelopes.clear();
+    this.rebuild();
   }
 
   private idFor(key: string): Promise<string> {
@@ -136,6 +172,11 @@ export class Store {
   async updateDay(date: ISODate, patch: Partial<DayLog>): Promise<void> {
     const prev = this.state.days.get(date) ?? { date };
     const next: DayLog = { ...prev, ...patch, date };
+    // Per-field change times let the iPhone and iPad merge the same day field by field
+    const id = await this.idFor(`day:${date}`);
+    const now = Date.now();
+    const ft: Record<string, number> = { ...(this.envelopes.get(id)?.ft ?? {}) };
+    for (const k of Object.keys(patch)) if (k !== 'date') ft[k] = now;
     for (const [k, v] of Object.entries(next)) {
       const blank = v === undefined || (Array.isArray(v) && v.length === 0) || v === ''
         || (typeof v === 'object' && v !== null && !Array.isArray(v) && Object.keys(v).length === 0);
@@ -143,7 +184,7 @@ export class Store {
     }
     const empty = Object.keys(next).every((k) => k === 'date');
     // An emptied day is kept as a tombstone so a later sync can tell it was cleared on purpose.
-    await this.write(await this.idFor(`day:${date}`), 'day', next, empty);
+    await this.write(id, 'day', next, empty, ft, now);
   }
 
   /** Saves the first prediction made for each cycle, so Insights can measure accuracy later. */
@@ -172,6 +213,10 @@ export class Store {
 
   async saveProduct(p: Product): Promise<void> {
     await this.write(p.id, 'product', { ...p, custom: true });
+  }
+
+  async saveDevice(info: { deviceId: string; name: string; lastSync: number }): Promise<void> {
+    await this.write(await this.idFor(`device:${info.deviceId}`), 'device', info);
   }
 
   async dismissNote(noteId: string, evidence: ISODate): Promise<void> {

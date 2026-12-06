@@ -76,6 +76,7 @@ export async function open<T>(key: CryptoKey, id: string, schema: number, sealed
 }
 
 function b64url(bytes: Uint8Array): string {
+  // (exported below for sync)
   let s = '';
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -89,4 +90,57 @@ export async function naturalId(idKey: CryptoKey, naturalKey: string): Promise<s
 
 export function randomId(): string {
   return 'r_' + b64url(crypto.getRandomValues(new Uint8Array(18)));
+}
+
+/* ── Sync identity (phase 5) ─────────────────────────────────────────────────
+ * The vault id and the server auth token are derived one-way from the data key with HKDF, so pairing
+ * only has to move the data key (by QR) and the server learns nothing about the key from either.
+ */
+export interface SyncIdentity { vaultId: string; authToken: string }
+
+export async function deriveSyncIdentity(dataKey: CryptoKey): Promise<SyncIdentity> {
+  const raw = await exportRawKey(dataKey);
+  const hkdf = await crypto.subtle.importKey('raw', raw as BufferSource, 'HKDF', false, ['deriveBits']);
+  raw.fill(0);
+  const bits = async (info: string, n: number) => new Uint8Array(await crypto.subtle.deriveBits(
+    { name: 'HKDF', hash: 'SHA-256', salt: enc.encode('peryo-sync') as BufferSource, info: enc.encode(info) as BufferSource }, hkdf, n * 8));
+  return { vaultId: 'v' + b64url(await bits('vault-id v1', 18)), authToken: b64url(await bits('auth-token v1', 32)) };
+}
+
+export function toB64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+export function fromB64(s: string): Uint8Array {
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function fromB64url(s: string): Uint8Array {
+  return fromB64(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4));
+}
+
+export { b64url };
+
+/** Encrypt a whole snapshot (all records) into one base64 blob: 12-byte IV ‖ ciphertext. */
+export async function sealBlob(key: CryptoKey, aadText: string, value: unknown): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv as BufferSource, additionalData: enc.encode(aadText) as BufferSource }, key,
+    enc.encode(JSON.stringify(value)) as BufferSource));
+  const out = new Uint8Array(12 + ct.length);
+  out.set(iv); out.set(ct, 12);
+  return toB64(out);
+}
+
+export async function openBlob<T>(key: CryptoKey, aadText: string, blob: string): Promise<T> {
+  const bytes = fromB64(blob);
+  const pt = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: bytes.subarray(0, 12) as BufferSource, additionalData: enc.encode(aadText) as BufferSource }, key,
+    bytes.subarray(12) as BufferSource);
+  return JSON.parse(dec.decode(pt)) as T;
 }

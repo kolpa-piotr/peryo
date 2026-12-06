@@ -5,7 +5,21 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 **Not a medical device and not contraception.**
 
-## Status: Phase 4 – Rules engine ✅
+## Status: Phase 5 – Sync ✅
+
+Phase 5 added the Cloudflare Worker sync relay (`worker/`), encrypted snapshot sync with record-by-record
+and field-by-field merging (`src/data/sync.ts`, `merge.ts`), QR pairing for the iPad (key shown for 60 s,
+scanned with jsQR, or pasted), encrypted backup / restore, CSV + JSON export, and "Delete everything"
+across both devices and the server. The vault id and server token are derived from the data key with HKDF,
+so pairing moves only the key. 128 tests + an end-to-end run (two browsers against a local Worker).
+
+### Deploying the sync relay
+Add two repository secrets — `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers") and
+`CLOUDFLARE_ACCOUNT_ID` — and make sure a workers.dev subdomain exists (Cloudflare → Workers & Pages).
+The workflow then creates the `peryo-vault` KV namespace, deploys `peryo-sync`, and builds the app with
+its URL in the CSP. Without the secrets the app builds without sync.
+
+### Phase 4 – Rules engine ✅
 
 Phase 4 added the safety layer: health notes (Info / Worth checking / Get checked today) from the rule set with
 fixed copy (`src/engine/health.ts`, `t.health`), the full-screen urgent sheet, the crisis screen (112, 116 123,
