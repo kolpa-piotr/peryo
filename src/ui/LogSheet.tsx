@@ -40,6 +40,7 @@ export function LogSheet(props: Props) {
   const [date, setDate] = useState(props.date);
   const [view, setView] = useState<View>(props.start ?? 'tiles');
   const [flash, setFlash] = useState('');
+  const [editing, setEditing] = useState<Dose | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const day = days.get(date);
   const daySex = sex.filter((s) => s.date === date);
@@ -79,6 +80,7 @@ export function LogSheet(props: Props) {
             onPick={(k) => {
               if (k === 'checkIn') props.onOpenCheckIn(date);
               else if (k === 'pain') props.onOpenCheckIn(date, ['pain']);
+              else if (k === 'painkiller' && props.doses.some((x) => x.date === date)) setView('pkStatus');
               else setView(k);
             }} />
         )}
@@ -99,15 +101,17 @@ export function LogSheet(props: Props) {
         )}
 
         {view === 'painkiller' && (
-          <PainkillerForm date={date} meds={props.meds}
-            onSave={async (d) => { await props.onSaveDose(d); setFlash(t.log.saved); setView('pkStatus'); }} />
+          <PainkillerForm key={editing?.id ?? 'new'} date={editing?.date ?? date} meds={props.meds} editing={editing ?? undefined}
+            onCancel={editing || props.doses.some((x) => x.date === date) ? () => { setEditing(null); setView('pkStatus'); } : undefined}
+            onSave={async (d) => { await props.onSaveDose(d); setEditing(null); setFlash(t.log.saved); setView('pkStatus'); }} />
         )}
 
         {view === 'pkStatus' && (
-          <PainkillerPanel facts={props.pkFacts} doses={props.doses} products={props.products}
+          <PainkillerPanel date={date} facts={props.pkFacts} doses={props.doses} products={props.products}
             onHelped={(d, v) => props.onSaveDose({ ...d, helped: v })}
-            onRemove={(d) => props.onDeleteDose(d)}
-            onLog={() => { setFlash(''); setView('painkiller'); }} />
+            onRemove={async (d) => { await props.onDeleteDose(d); setFlash(t.pk.removed); }}
+            onEdit={(d) => { setFlash(''); setEditing(d); setView('painkiller'); }}
+            onLog={() => { setFlash(''); setEditing(null); setView('painkiller'); }} />
         )}
 
         {view === 'note' && (
@@ -140,7 +144,7 @@ function Tiles({ date, day, daySex, doseCount, track, onPick }: {
   return (
     <>
       <h2 class="h2">{fmtDay(date)}</h2>
-      <DaySummary day={day} daySex={daySex} doseCount={doseCount} />
+      <DaySummary day={day} daySex={daySex} doseCount={doseCount} onOpen={onPick} />
       <div class="tiles">
         {visible.map((k) => (
           <button key={k} class={'logtile' + (status[k] ? ' on' : '')} onClick={() => onPick(k)}
@@ -154,7 +158,7 @@ function Tiles({ date, day, daySex, doseCount, track, onPick }: {
   );
 }
 
-export function DaySummary({ day, daySex, doseCount = 0 }: { day?: DayLog; daySex: SexLog[]; doseCount?: number }) {
+export function DaySummary({ day, daySex, doseCount = 0, onOpen }: { day?: DayLog; daySex: SexLog[]; doseCount?: number; onOpen?: (k: TileKey) => void }) {
   const lines: [TileKey | 'egg', string, string][] = [];
   if (day?.flow) lines.push(['period', t.log.tiles.period, t.flow[day.flow]]);
   if (day?.cramps !== undefined || day?.otherPain?.length) {
@@ -172,12 +176,18 @@ export function DaySummary({ day, daySex, doseCount = 0 }: { day?: DayLog; daySe
     <div class="summary">
       {lines.length === 0
         ? <p class="line">{t.day.nothing}</p>
-        : lines.map(([k, label, v], i) => (
-          <p class="line sline" key={i}>
-            {k === 'egg' ? <span class="sl-ic"><EggMark size={22} /></span> : <span class="sl-ic"><LogIcon k={k} day={day} sex={daySex} size={24} /></span>}
-            <span><strong>{label}</strong> · {v}</span>
-          </p>
-        ))}
+        : lines.map(([k, label, v], i) => {
+          const inner = (
+            <>
+              {k === 'egg' ? <span class="sl-ic"><EggMark size={22} /></span> : <span class="sl-ic"><LogIcon k={k} day={day} sex={daySex} size={24} /></span>}
+              <span><strong>{label}</strong> · {v}</span>
+              {onOpen && k !== 'egg' && <span class="sl-go" aria-hidden="true">›</span>}
+            </>
+          );
+          return onOpen && k !== 'egg'
+            ? <button class="line sline sbtn" key={i} onClick={() => onOpen(k)} aria-label={`${label}: ${v}. ${t.log.editHint}`}>{inner}</button>
+            : <p class="line sline" key={i}>{inner}</p>;
+        })}
     </div>
   );
 }
@@ -289,7 +299,10 @@ function NoteForm({ day, onSave }: { day?: DayLog; onSave: (note: string) => voi
       <textarea id="note" class="textarea" placeholder={t.note.placeholder} value={text} maxLength={2000}
         onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
       <p class="disclaimer">{t.note.sub}</p>
-      <button class="pill pill-primary" style={{ alignSelf: 'flex-start' }} onClick={() => onSave(text.trim())}>{t.note.save}</button>
+      <div class="row">
+        <button class="pill pill-primary" onClick={() => onSave(text.trim())}>{t.note.save}</button>
+        {day?.note && <button class="pill" onClick={() => onSave('')}>{t.note.remove}</button>}
+      </div>
     </>
   );
 }

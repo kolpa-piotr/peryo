@@ -121,6 +121,7 @@ export function CheckIn({ date, day, likelyPeriod, only, onSave, onClose }: Prop
               <input type="range" min="0" max="10" step="1" value={cramps ?? 0} aria-label="Cramp strength, 0 to 10"
                 onInput={(e) => up({ cramps: Number((e.target as HTMLInputElement).value) })} />
               <div class="scale" aria-hidden="true">{t.checkin.scale.map((x) => <span key={x}>{x}</span>)}</div>
+              {cramps !== undefined && <button class="ci-clear" onClick={() => up({ cramps: undefined })}>{t.checkin.clearCramps}</button>}
             </div>
             <p class="q">{t.checkin.otherPainQ}</p>
             <ChipMany label={t.checkin.otherPainQ} options={t.checkin.otherPain} value={d.otherPain} onChange={(v) => up({ otherPain: v })} />

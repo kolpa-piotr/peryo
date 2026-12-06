@@ -166,6 +166,8 @@ export interface Dose {
   time: number;
   date: ISODate;
   count: number;
+  /** she didn't note the time: `time` is then only noon of `date`, used for sorting — never shown or used for intervals */
+  timeUnknown?: boolean;
   reason?: DoseReason;
   helped?: 'yes' | 'partly' | 'no';
 }

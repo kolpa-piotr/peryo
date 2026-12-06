@@ -74,7 +74,9 @@ export function painkillerFacts(
   lifeStage: LifeStage,
   since?: ISODate,
 ): PainkillerFacts {
-  const last24 = doses.filter((d) => d.time <= now && d.time > now - 24 * H);
+  // A dose without a time counts toward "the last 24 h" only on its own day (conservative), and is never used for
+  // "last taken … ago" or intervals.
+  const last24 = doses.filter((d) => (d.timeUnknown ? d.date === todayDate : d.time <= now && d.time > now - 24 * H));
 
   // Per-product totals
   const byProduct = new Map<string, ProductTotal>();
@@ -86,7 +88,7 @@ export function painkillerFacts(
       t = { product, count24: 0, mg24: {}, doses24: [], overLeafletMax: false };
       byProduct.set(product.id, t);
     }
-    if (d.time <= now) {
+    if (!d.timeUnknown && d.time <= now) {
       t.lastDose = d;
       t.minutesSinceLast = Math.round((now - d.time) / 60_000);
     }
@@ -135,7 +137,7 @@ export function painkillerFacts(
   }
 
   // Metamizole: a calm card during use and a few days after, not tied to dose [S EMA 2024]
-  const meta = doses.filter((d) => d.time <= now && d.time > now - 7 * 24 * H)
+  const meta = doses.filter((d) => (d.timeUnknown ? d.date >= addDays(todayDate, -7) : d.time <= now && d.time > now - 7 * 24 * H))
     .map((d) => findProduct(d.productId, products)).filter((p): p is Product => !!p && ingredientsOf(p).has('metamizole'));
   if (meta.length) safety.push({ key: 'metamizole', level: 'info', products: [...new Set(meta)] });
 

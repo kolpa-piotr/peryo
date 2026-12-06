@@ -26,50 +26,64 @@ function joinNames(ps: Product[]): string {
 
 /* ── Log form ─────────────────────────────────────────── */
 
-export function PainkillerForm({ date, meds, onSave }: {
-  date: ISODate; meds: Product[]; onSave: (d: Omit<Dose, 'id'>) => void;
+export function PainkillerForm({ date, meds, editing, onSave, onCancel }: {
+  date: ISODate; meds: Product[]; editing?: Dose; onSave: (d: Omit<Dose, 'id'> & { id?: string }) => void; onCancel?: () => void;
 }) {
   const isToday = date === todayISO();
-  const [productId, setProductId] = useState<string | undefined>(meds.length === 1 ? meds[0].id : undefined);
-  const [count, setCount] = useState<string | undefined>('1');
-  const [useNow, setUseNow] = useState(isToday);
-  const [time, setTime] = useState(isToday ? clock(Date.now()) : '12:00');
-  const [reason, setReason] = useState<DoseReason | undefined>('cramps');
+  const [productId, setProductId] = useState<string | undefined>(editing?.productId ?? (meds.length === 1 ? meds[0].id : undefined));
+  const [count, setCount] = useState<string | undefined>(String(editing?.count ?? 1));
+  // when: 'now' | 'at' (a clock time) | 'unknown'
+  const [when, setWhen] = useState<'now' | 'at' | 'unknown'>(editing ? (editing.timeUnknown ? 'unknown' : 'at') : isToday ? 'now' : 'unknown');
+  const [time, setTime] = useState(editing && !editing.timeUnknown ? clock(editing.time) : isToday ? clock(Date.now()) : '');
+  const [reason, setReason] = useState<DoseReason | undefined>(editing ? editing.reason : 'cramps');
 
   if (!meds.length) return <p class="small">{t.pk.noMeds}</p>;
-  const product = meds.find((m) => m.id === productId);
+  const all = meds;
+  const product = all.find((m) => m.id === productId);
+  const n = Number(count);
+  const valid = !!product && n >= 1 && n <= 12 && (when !== 'at' || /^\d{1,2}:\d{2}$/.test(time));
 
   const save = () => {
-    if (!product || !count) return;
-    let ms = Date.now();
-    if (!useNow) {
-      const [y, mo, d] = date.split('-').map(Number);
+    if (!valid) return;
+    const [y, mo, d] = date.split('-').map(Number);
+    let ms: number;
+    let unknown = false;
+    if (when === 'now') ms = Date.now();
+    else if (when === 'at') {
       const [h, mi] = time.split(':').map(Number);
-      ms = new Date(y, mo - 1, d, h, mi).getTime();
-      if (ms > Date.now()) ms = Date.now();
-    }
-    onSave({ productId: product.id, count: Number(count), time: ms, date, reason });
+      ms = Math.min(new Date(y, mo - 1, d, h, mi).getTime(), Date.now());
+    } else { ms = new Date(y, mo - 1, d, 12, 0).getTime(); unknown = true; }
+    onSave({ ...(editing ?? {}), productId: product!.id, count: n, time: ms, timeUnknown: unknown || undefined, date, reason });
   };
 
   return (
     <>
-      <h2 class="h2">{t.pk.title}</h2>
+      <h2 class="h2">{editing ? t.pk.editTitle : t.pk.title}</h2>
       <p class="q">{t.pk.whichQ}</p>
-      <ChipOne label={t.pk.whichQ} options={Object.fromEntries(meds.map((m) => [m.id, m.name]))} value={productId} onChange={setProductId} />
+      <ChipOne label={t.pk.whichQ} options={Object.fromEntries(all.map((m) => [m.id, m.name]))} value={productId} onChange={setProductId} />
       <p class="q">{t.pk.howManyQ}</p>
-      <ChipOne label={t.pk.howManyQ} options={{ '1': '1', '2': '2', '3': '3', '4': '4' }} value={count} onChange={setCount} />
-      <p class="q">{t.pk.whenQ}</p>
-      <div class="chips">
-        {isToday && <button class="cbtn" aria-pressed={useNow} onClick={() => setUseNow(true)}>{t.pk.now}</button>}
-        <label class="cbtn" style={{ display: 'inline-flex', alignItems: 'center' }} aria-pressed={!useNow}>
-          <span style={{ position: 'absolute', left: '-9999px' }}>Time</span>
-          <input type="time" value={time} style={{ font: 'inherit', border: 0, background: 'transparent', color: 'inherit' }}
-            onInput={(e) => { setTime((e.target as HTMLInputElement).value); setUseNow(false); }} />
-        </label>
+      <div class="stepper" role="group" aria-label={t.pk.howManyQ}>
+        <button class="cbtn" aria-label={t.pk.less} disabled={n <= 1} onClick={() => setCount(String(Math.max(1, n - 1)))}>−</button>
+        <span class="stepper-n" aria-live="polite">{product ? units(n || 0, product.unit) : n}</span>
+        <button class="cbtn" aria-label={t.pk.more} disabled={n >= 12} onClick={() => setCount(String(Math.min(12, (n || 0) + 1)))}>+</button>
       </div>
+      <p class="q">{t.pk.whenQ}</p>
+      <div class="chips" role="group" aria-label={t.pk.whenQ}>
+        {isToday && <button class="cbtn" aria-pressed={when === 'now'} onClick={() => setWhen('now')}>{t.pk.now}</button>}
+        <label class="cbtn" style={{ display: 'inline-flex', alignItems: 'center' }} aria-pressed={when === 'at'}>
+          <span style={{ position: 'absolute', left: '-9999px' }}>{t.pk.atTime}</span>
+          <input type="time" value={time} style={{ font: 'inherit', border: 0, background: 'transparent', color: 'inherit' }}
+            onInput={(e) => { const v = (e.target as HTMLInputElement).value; setTime(v); setWhen(v ? 'at' : 'unknown'); }} />
+        </label>
+        <button class="cbtn" aria-pressed={when === 'unknown'} onClick={() => { setWhen('unknown'); setTime(''); }}>{t.pk.notSure}</button>
+      </div>
+      {when === 'unknown' && <p class="small">{t.pk.noTimeNote}</p>}
       <p class="q">{t.pk.reasonQ}</p>
       <ChipOne label={t.pk.reasonQ} options={t.pk.reasons} value={reason} onChange={setReason} />
-      <button class="pill pill-primary" style={{ alignSelf: 'flex-start' }} disabled={!product || !count} onClick={save}>{t.pk.save}</button>
+      <div class="row">
+        <button class="pill pill-primary" disabled={!valid} onClick={save}>{editing ? t.pk.saveChanges : t.pk.save}</button>
+        {onCancel && <button class="pill" onClick={onCancel}>{t.pk.cancel}</button>}
+      </div>
       <p class="disclaimer">{t.pk.standing}</p>
     </>
   );
@@ -133,30 +147,37 @@ function ProductLines({ total }: { total: ProductTotal }) {
   );
 }
 
-export function PainkillerPanel({ facts, doses, products, onHelped, onRemove, onLog }: {
-  facts: PainkillerFacts; doses: Dose[]; products: Product[];
-  onHelped: (d: Dose, v: Dose['helped']) => void; onRemove: (d: Dose) => void; onLog: () => void;
+export function PainkillerPanel({ date, facts, doses, products, onHelped, onRemove, onEdit, onLog }: {
+  date: ISODate; facts: PainkillerFacts; doses: Dose[]; products: Product[];
+  onHelped: (d: Dose, v: Dose['helped']) => void; onRemove: (d: Dose) => void; onEdit: (d: Dose) => void; onLog: () => void;
 }) {
   const now = Date.now();
-  const recent = doses.filter((d) => d.time > now - 24 * 3_600_000).slice().reverse();
-  const recentTotals = facts.totals.filter((x) => x.count24 > 0);
+  const isToday = date === todayISO();
+  // the chosen day's doses, plus (on today) anything in the last 24 h
+  const shown = doses.filter((d) => d.date === date || (isToday && !d.timeUnknown && d.time > now - 24 * 3_600_000))
+    .slice().sort((a, b) => b.time - a.time);
+  const recentTotals = isToday ? facts.totals.filter((x) => x.count24 > 0) : [];
   return (
     <>
       <h2 class="h2">{t.pk.todayTitle}</h2>
-      <SafetyCards safety={facts.safety} />
+      {isToday && <SafetyCards safety={facts.safety} />}
       {recentTotals.map((x) => <ProductLines key={x.product.id} total={x} />)}
-      {recent.map((d) => {
+      {!shown.length && <p class="small">{t.pk.noneThisDay}</p>}
+      {shown.map((d) => {
         const p = products.find((x) => x.id === d.productId);
         return (
-          <div key={d.id} class="summary">
-            <p class="line"><strong>{clock(d.time)}</strong> · {p ? units(d.count, p.unit) : d.count} {p?.name}{d.reason ? ` · ${t.pk.reasons[d.reason].toLowerCase()}` : ''}</p>
+          <div key={d.id} class="summary dose">
+            <p class="line"><strong>{d.timeUnknown ? t.pk.noTime : clock(d.time)}</strong>{d.date !== date ? ` · ${fmtShort(d.date)}` : ''} · {p ? units(d.count, p.unit) : d.count} {p?.name ?? t.pk.unknownProduct}{d.reason ? ` · ${t.pk.reasons[d.reason].toLowerCase()}` : ''}</p>
             <div class="chips" role="group" aria-label={t.pk.helpedQ}>
               <span class="line" style={{ alignSelf: 'center' }}>{t.pk.helpedQ}</span>
               {(['yes', 'partly', 'no'] as const).map((v) => (
-                <button key={v} class="cbtn" style={{ minHeight: '44px', padding: '0 14px', fontSize: '15px' }} aria-pressed={d.helped === v}
+                <button key={v} class="cbtn cbtn-sm" aria-pressed={d.helped === v}
                   onClick={() => onHelped(d, d.helped === v ? undefined : v)}>{t.pk.helped[v]}</button>
               ))}
-              <button class="cbtn" style={{ minHeight: '44px', padding: '0 14px', fontSize: '15px' }} onClick={() => onRemove(d)}>{t.pk.remove}</button>
+            </div>
+            <div class="row">
+              <button class="cbtn cbtn-sm" onClick={() => onEdit(d)}>{t.pk.edit}</button>
+              <button class="cbtn cbtn-sm cbtn-danger" onClick={() => onRemove(d)}>{t.pk.remove}</button>
             </div>
           </div>
         );

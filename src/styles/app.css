@@ -395,7 +395,7 @@ h1, h2, h3, p { margin: 0; }
 .cmeter { display: inline-flex; gap: 3px; vertical-align: middle; }
 .cmeter i { width: 14px; height: 8px; border-radius: 4px; background: var(--line); display: block; }
 .cmeter i.on { background: var(--deep-pink); }
-.cstrip { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: -6px; padding: 10px 14px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 700; text-align: left; border: 0; }
+.cstrip { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: -6px; padding: 10px 14px; border-radius: 16px; background: var(--surface); color: var(--fg); font-size: 15px; font-weight: 700; text-align: left; border: 0; }
 .cstrip-l { white-space: nowrap; }
 .cstrip-r { color: var(--muted); font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cstrip-go { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; }
@@ -499,3 +499,34 @@ h1, h2, h3, p { margin: 0; }
 .twinge { flex: none; }
 .twinge-line { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .cal-tw { position: absolute; bottom: 3px; left: 4px; display: flex; }
+
+/* ── Editing: tappable summary lines, dose rows ────────────── */
+.sbtn { width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 0; color: inherit; font: inherit; min-height: 40px; }
+.sl-go { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; }
+.summary.dose { gap: 8px; }
+.cbtn-sm { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.cbtn-danger { border-color: var(--berry); color: var(--berry); }
+@media (prefers-color-scheme: dark) { .cbtn-danger { border-color: #ff7cb9; color: #ff7cb9; } }
+.stepper { display: flex; align-items: center; gap: 14px; }
+.stepper .cbtn { width: 52px; height: 52px; font-size: 26px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.stepper-n { font-family: var(--display); font-size: 24px; font-weight: 800; min-width: 110px; text-align: center; }
+.ci-clear { align-self: flex-start; border: 0; background: transparent; color: inherit; text-decoration: underline; font-weight: 700; font-size: 15px; min-height: 40px; padding: 0; opacity: 0.85; }
+
+/* ── Dark mode readability (measured: every text ≥ 4.5:1 on its real background) ── */
+@media (prefers-color-scheme: dark) {
+  :root { --blue-soft: #3b5170; --blue-softer: #26303d; }
+  .sd.fer, .tagc.fer, .conf-medium { color: var(--fg); }
+  .sd.fer .sd-wd { opacity: 0.85; }
+  .sd.now, .sd.now.per, .sd.now.fer { border-color: var(--fg); }
+  .strip-key .dotk { background: var(--fg); }
+  .pill-primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .pill-primary[disabled] { opacity: 0.4; }
+  .itabs button[aria-selected='true'] { background: var(--fg); color: var(--bg); }
+  .chip:not(.chip-soon) { background: var(--fg); color: var(--bg); }
+  .card-pink .chip { background: var(--ink); color: var(--white); }
+  .tagc.egg { color: var(--ink); }
+  .day.fertile { color: var(--fg); }
+  .prep-when, .prep-ai, .prep-ic { background: #1f1e1c; }
+}
+.sheet .cbtn-danger { border-color: var(--berry); color: var(--berry); }
+@media (prefers-color-scheme: dark) { .sheet .cbtn-danger { border-color: #ff7cb9; color: #ff7cb9; } }

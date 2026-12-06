@@ -91,3 +91,18 @@ describe('consecutive days', () => {
     expect(facts(ds).safety).toEqual([]);
   });
 });
+
+describe('dose without a time', () => {
+  it('counts for its own day, never for "last taken" or intervals', async () => {
+    const { painkillerFacts } = await import('./painkillers');
+    const { CATALOG } = await import('../data/products');
+    const now = new Date(2026, 11, 6, 18, 0).getTime();
+    const doses = [{ id: 'a', productId: 'dolormin_frauen', time: new Date(2026, 11, 6, 12, 0).getTime(), timeUnknown: true, date: '2026-12-06', count: 2 }];
+    const f = painkillerFacts(doses as never, CATALOG, now, '2026-12-06', 'cycling');
+    const t = f.totals.find((x) => x.product.id === 'dolormin_frauen')!;
+    expect(t.count24).toBe(2);
+    expect(t.minutesSinceLast).toBeUndefined();
+    const y = painkillerFacts([{ ...doses[0], date: '2026-12-05' }] as never, CATALOG, now, '2026-12-06', 'cycling');
+    expect(y.totals.find((x) => x.product.id === 'dolormin_frauen')?.count24 ?? 0).toBe(0);
+  });
+});

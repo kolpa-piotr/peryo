@@ -70,6 +70,7 @@ export const t = {
   log: {
     allOptions: (d: string) => `All options for ${d}`,
     status: { logged: 'Logged', done: 'Done', written: 'Written' },
+    editHint: 'Tap to change or remove',
     eggFromLh: 'Egg release',
     eggFromLhSub: 'likely in the next 1–2 days (from your LH test)',
     title: 'Log',
@@ -264,7 +265,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete everything on all your devices and the server? This can’t be undone.',
     deleteConfirm2: 'Really delete everything?',
-    version: 'Peryo 0.7.4 · phase 7',
+    version: 'Peryo 0.7.5 · phase 7',
   },
 
   setup: {
@@ -319,6 +320,7 @@ export const t = {
     crampWords: ['None', 'Barely there', 'Mild', 'Mild', 'Noticeable', 'Hard to ignore', 'Strong', 'Strong', 'Very strong', 'Severe', 'Worst'],
     scale: ['0 · none', '5 · hard to ignore', '10 · worst'],
     otherPainQ: 'Anything else hurting?',
+    clearCramps: 'Remove cramp rating',
     otherPain: {
       lower_back: 'Lower back',
       legs: 'Heavy, drained legs',
@@ -395,6 +397,7 @@ export const t = {
     placeholder: 'Anything you want to remember about today…',
     sub: 'Stays encrypted on this phone.',
     save: 'Save note',
+    remove: 'Delete note',
   },
 
   day: {
@@ -430,6 +433,18 @@ export const t = {
     helpedQ: 'Did it help?',
     helped: { yes: 'Yes', partly: 'Partly', no: 'No' },
     remove: 'Remove',
+    removed: 'Removed',
+    edit: 'Edit',
+    editTitle: 'Edit painkiller',
+    saveChanges: 'Save changes',
+    cancel: 'Cancel',
+    atTime: 'Time',
+    notSure: 'Not sure',
+    noTime: 'Time not noted',
+    noTimeNote: 'No time is fine — it still counts for that day, but Peryo won’t use it for “last taken” or the gap between doses.',
+    less: 'One less', more: 'One more',
+    noneThisDay: 'No painkillers logged on this day.',
+    unknownProduct: 'removed product',
     todayCount: (n: number, time?: string) => (n === 0 ? 'today' : `today${time ? `, ${time}` : ''}`),
     standing: 'Peryo shows what you logged next to what the leaflet says. It never works out a dose — follow the leaflet or your doctor or pharmacist.',
   },

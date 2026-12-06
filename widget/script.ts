@@ -187,7 +187,7 @@ function bars(parent: any, v: WidgetView, width: number, height: number) {
 function build(v: WidgetView, b: WidgetBlob | null, family: string, hasCode: boolean, stale: boolean): any {
   const w = new ListWidget();
   w.url = glanceURL();
-  w.refreshAfterDate = new Date(Date.now() + 30 * 60_000);
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60_000);
   const day = v.cycleDay ? `Day ${v.cycleDay}` : 'Peryo';
   const when = v.cycleDay ? inWords(v.daysToNext) : !hasCode ? 'Tap to set up' : b?.paused ? '' : 'Open Peryo';
 
