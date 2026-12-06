@@ -27,14 +27,18 @@ The headline is a short plain sentence about HER cycle (not a topic label). Good
 {"headline": "Tougher days start next week", "text": "Low mood usually comes in the days before your period, and that stretch is close.", "facts": ["F9", "F14"]}
 {"headline": "Your period is due soon", "text": "It usually comes within the next week, so keep pads and heat handy.", "facts": ["F6"]}
 {"headline": "An easy stretch ahead", "text": "The coming days are usually your calmest, a good time for plans.", "facts": ["F13"]}`,
-  tip: `Give one practical tip for the next few days as JSON: {"text": "ONE sentence, max 110 characters", "facts": ["F1"]}. Base it on the today/tomorrow/tougher/easier facts; if none stand out, encourage her to keep checking in.`,
+  tip: `Write a short heads-up for her next few days as JSON: {"text": "ONE sentence, max 110 characters, starting with a capital letter", "facts": ["F1"]}
+It must be about what is coming for HER, from the facts (period due, tougher or easier days, fertile window, likely symptoms) — not generic wellness advice. Good examples:
+{"text": "Your period is likely within the next week, so keep heat and pads within reach.", "facts": ["F6"]}
+{"text": "The next few days are usually easy for you, a good window for plans.", "facts": ["F13"]}
+{"text": "Low mood usually shows up later this week, so plan a gentler evening or two.", "facts": ["F9", "F14"]}`,
 };
 
 export function userMessage(kind: AiKind, facts: Fact[], question?: string, problems?: string[]): string {
   const lines = ['FACTS', ...facts.map((f) => `${f.id}: ${f.text}`), ''];
   if (kind === 'ask') {
     lines.push(`QUESTION: ${question ?? ''}`, '',
-      `Answer as JSON: {"answer": "max 2 short sentences, max 240 characters", "facts": ["F1"], "outOfScope": false}. If it is about medicines, doses or a health worry, set "outOfScope": true, say kindly that a pharmacist or doctor is the right person for that, then what Peryo can help with. If the facts can't answer it for another reason, set "outOfScope": true and say briefly what Peryo can help with (her cycle, symptoms, patterns and the coming weeks).`);
+      `Answer as JSON: {"answer": "max 2 short sentences, max 240 characters", "facts": ["F1"], "outOfScope": false}. Answer the question directly from her facts, first sentence first. If it is about medicines, doses or a health worry, set "outOfScope": true, say kindly that a pharmacist or doctor is the right person for that, then what Peryo can help with. If the facts can't answer it for another reason, set "outOfScope": true and say briefly what Peryo can help with (her cycle, symptoms, patterns and the coming weeks).`);
   } else lines.push(TASKS[kind]);
   if (problems?.length) lines.push('', `Your previous answer broke these rules — fix them: ${problems.join('; ')}`);
   return lines.join('\n');
