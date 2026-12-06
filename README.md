@@ -5,7 +5,16 @@ Spec, design and rule set live in the claude.ai project "Period App".
 
 **Not a medical device and not contraception.**
 
-## Status: Phase 2 – Logging ✅
+## Status: Phase 3 – Pain and painkillers ✅
+
+Phase 3 added: painkiller logging (+ sheet and the Today card), "My medicines" in You (catalog + her own
+product from the pack's leaflet), leaflet lines next to what was logged, fixed safety displays (over the
+leaflet maximum, two NSAIDs, paracetamol in two products, too many days in a row, metamizole, pregnancy +
+NSAID), "did it help?" per dose, and the Pain & relief screen (cramps by period day, what helped).
+Only Dolormin für Frauen has leaflet limits so far (checked 6 Dec 2026); other products show
+"check your pack's leaflet" until verified. 50 tests.
+
+### Phase 2 – Logging ✅
 
 Phase 2 added: the full + sheet (Period, Pain, Sex, Check-in, Test, Note; Painkiller follows in phase 3),
 the 7-step check-in (`src/ui/CheckIn.tsx`), a day summary, sex log, LH and pregnancy tests (a positive LH test

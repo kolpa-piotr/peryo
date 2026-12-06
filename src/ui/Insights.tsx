@@ -1,9 +1,18 @@
 import { diffDays, fmtShort } from '../lib/dates';
 import type { Prediction } from '../engine/predict';
-import type { PredictionSnapshot } from '../data/types';
+import type { DayLog, Dose, PredictionSnapshot } from '../data/types';
+import type { Product } from '../data/products';
+import type { ISODate } from '../lib/dates';
+import { useState } from 'preact/hooks';
 import { t } from '../strings';
+import { PainRelief } from './PainRelief';
+import { IconChevron } from './icons';
 
-export function Insights({ p, snapshots }: { p: Prediction; snapshots: PredictionSnapshot[] }) {
+export function Insights({ p, snapshots, days, doses, products }: {
+  p: Prediction; snapshots: PredictionSnapshot[]; days: Map<ISODate, DayLog>; doses: Dose[]; products: Product[];
+}) {
+  const [sub, setSub] = useState<'pain' | null>(null);
+  if (sub === 'pain') return <PainRelief p={p} days={days} doses={doses} products={products} onBack={() => setSub(null)} />;
   const cycles = p.cycles.slice(-12);
   const usable = cycles.filter((c) => !c.missedLogSuspect).length;
 
@@ -53,6 +62,14 @@ export function Insights({ p, snapshots }: { p: Prediction; snapshots: Predictio
           </>
         )}
       </section>
+
+      <button class="tile tile-slate" style={{ minHeight: '96px', flexDirection: 'row', alignItems: 'center' }} onClick={() => setSub('pain')}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          <span class="tile-title">{t.painRelief.title}</span>
+          <span style={{ fontSize: '15px', fontWeight: 600 }}>{t.painRelief.tileSub}</span>
+        </span>
+        <IconChevron />
+      </button>
 
       <section class="card-soft">
         <h2 class="h2">{t.insights.stats}</h2>

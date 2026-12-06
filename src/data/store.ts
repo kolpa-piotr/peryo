@@ -6,6 +6,7 @@ import {
   SCHEMA_VERSION,
   type CycleAnswer,
   type DayLog,
+  type Dose,
   type Envelope,
   type PredictionSnapshot,
   type Profile,
@@ -14,6 +15,7 @@ import {
   type Settings,
   type SexLog,
 } from './types';
+import type { Product } from './products';
 import type { ISODate } from '../lib/dates';
 
 /**
@@ -28,6 +30,8 @@ export interface State {
   predictions: PredictionSnapshot[];
   sex: SexLog[];
   cycleAnswers: CycleAnswer[];
+  doses: Dose[];
+  customProducts: Product[];
 }
 
 type Listener = () => void;
@@ -41,6 +45,8 @@ export class Store {
     predictions: [],
     sex: [],
     cycleAnswers: [],
+    doses: [],
+    customProducts: [],
   };
   private listeners = new Set<Listener>();
   private envelopes = new Map<string, Envelope>();
@@ -65,6 +71,8 @@ export class Store {
     const predictions: PredictionSnapshot[] = [];
     const sex: SexLog[] = [];
     const cycleAnswers: CycleAnswer[] = [];
+    const doses: Dose[] = [];
+    const customProducts: Product[] = [];
     let profile: Profile = { lifeStage: 'cycling' };
     let settings: Settings = DEFAULT_SETTINGS;
     for (const e of this.envelopes.values()) {
@@ -76,11 +84,14 @@ export class Store {
         case 'prediction': predictions.push(e.data as PredictionSnapshot); break;
         case 'sex': sex.push(e.data as SexLog); break;
         case 'cycleAnswer': cycleAnswers.push(e.data as CycleAnswer); break;
+        case 'dose': doses.push(e.data as Dose); break;
+        case 'product': customProducts.push(e.data as Product); break;
       }
     }
     predictions.sort((a, b) => a.fromStart.localeCompare(b.fromStart));
     sex.sort((a, b) => a.date.localeCompare(b.date));
-    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers };
+    doses.sort((a, b) => a.time - b.time);
+    this.state = { ready: true, profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts };
     this.listeners.forEach((l) => l());
   }
 
@@ -145,12 +156,25 @@ export class Store {
     await this.write(log.id, 'sex', log, true);
   }
 
+  async saveDose(d: Omit<Dose, 'id'> & { id?: string }): Promise<void> {
+    const id = d.id ?? randomId();
+    await this.write(id, 'dose', { ...d, id });
+  }
+
+  async deleteDose(d: Dose): Promise<void> {
+    await this.write(d.id, 'dose', d, true);
+  }
+
+  async saveProduct(p: Product): Promise<void> {
+    await this.write(p.id, 'product', { ...p, custom: true });
+  }
+
   async answerMissedLog(cycleStart: ISODate): Promise<void> {
     await this.write(await this.idFor(`cycleAnswer:${cycleStart}`), 'cycleAnswer', { cycleStart, missedLog: 'no' });
   }
 
   exportPlain(): object {
-    const { profile, settings, days, predictions, sex, cycleAnswers } = this.state;
+    const { profile, settings, days, predictions, sex, cycleAnswers, doses, customProducts } = this.state;
     return {
       app: 'Peryo',
       exportedAt: new Date().toISOString(),
@@ -161,6 +185,8 @@ export class Store {
       predictions,
       sex,
       cycleAnswers,
+      doses,
+      customProducts,
     };
   }
 

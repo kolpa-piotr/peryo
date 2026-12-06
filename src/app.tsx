@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, type Store } from './data/store';
 import { predict } from './engine/predict';
+import { painkillerFacts } from './engine/painkillers';
+import { CATALOG, DEFAULT_MY_MEDICINES } from './data/products';
 import { today as todayISO, type ISODate } from './lib/dates';
 import { t } from './strings';
 import { Calendar } from './ui/Calendar';
 import { CheckIn, type StepKey } from './ui/CheckIn';
 import { IconCalendar, IconInsights, IconPlus, IconToday, IconYou } from './ui/icons';
 import { Insights } from './ui/Insights';
-import { LogSheet } from './ui/LogSheet';
+import { LogSheet, type View as SheetView } from './ui/LogSheet';
 import { Setup } from './ui/Setup';
 import { Today } from './ui/Today';
 import { You } from './ui/You';
 
 type Tab = 'today' | 'calendar' | 'insights' | 'you';
-type SheetView = 'tiles' | 'period' | 'sex' | 'test' | 'note';
 
 export function App({ store }: { store: Store }) {
   const s = useStore(store);
@@ -32,6 +33,11 @@ export function App({ store }: { store: Store }) {
     () => predict(s.days.values(), s.profile, now, { confirmedLong: s.cycleAnswers.map((a) => a.cycleStart) }),
     [s.days, s.profile, s.cycleAnswers, now],
   );
+
+  const products = useMemo(() => [...CATALOG, ...s.customProducts], [s.customProducts]);
+  const myIds = s.settings.myMedicines ?? DEFAULT_MY_MEDICINES;
+  const meds = products.filter((x) => myIds.includes(x.id));
+  const pkFacts = painkillerFacts(s.doses, products, Date.now(), now, s.profile.lifeStage, p.lastStart);
 
   // Save the first prediction made for each cycle, for the accuracy stat
   useEffect(() => {
@@ -66,13 +72,15 @@ export function App({ store }: { store: Store }) {
           onLogDate={(d) => setSheet({ date: d, view: 'period' })}
           onMissedNo={(start) => store.answerMissedLog(start)}
           onCheckIn={() => setCheckIn({ date: now })}
+          pkFacts={pkFacts}
+          onPainkillers={() => setSheet({ date: now, view: s.doses.length ? 'pkStatus' : 'painkiller' })}
         />
       )}
       {tab === 'calendar' && (
         <Calendar days={s.days} sex={track.sex ? s.sex : []} p={p} showPhases={showPhases} onPick={(d) => setSheet({ date: d })} />
       )}
-      {tab === 'insights' && <Insights p={p} snapshots={s.predictions} />}
-      {tab === 'you' && <You store={store} profile={s.profile} settings={s.settings} />}
+      {tab === 'insights' && <Insights p={p} snapshots={s.predictions} days={s.days} doses={s.doses} products={products} />}
+      {tab === 'you' && <You store={store} profile={s.profile} settings={s.settings} products={products} />}
 
       <nav class="nav" aria-label="Main">
         {navBtn('today', t.tabs.today, IconToday)}
@@ -90,6 +98,12 @@ export function App({ store }: { store: Store }) {
           days={s.days}
           sex={s.sex}
           track={track}
+          meds={meds}
+          products={products}
+          doses={s.doses}
+          pkFacts={pkFacts}
+          onSaveDose={(d) => store.saveDose(d)}
+          onDeleteDose={(d) => store.deleteDose(d)}
           onUpdateDay={(d, patch) => store.updateDay(d, patch)}
           onSaveSex={(log) => store.saveSex(log)}
           onDeleteSex={(log) => store.deleteSex(log)}

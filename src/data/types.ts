@@ -1,4 +1,5 @@
 import type { ISODate } from '../lib/dates';
+import type { Product } from './products';
 
 /** Bumped when a record's inner shape changes; stored inside every record and bound into the encryption (AAD). */
 export const SCHEMA_VERSION = 1;
@@ -32,6 +33,8 @@ export interface Profile {
 
 export interface Settings {
   setupDone: boolean;
+  /** product ids shown in the painkiller log (catalog or custom) */
+  myMedicines?: string[];
   track: {
     phases: boolean;
     checkIn: boolean;
@@ -116,6 +119,19 @@ export interface SexLog {
   dryness?: boolean;
 }
 
+export type DoseReason = 'cramps' | 'headache' | 'back' | 'other';
+
+/** One painkiller intake. `time` is epoch ms so "last 24 hours" is exact; `date` is the local day. */
+export interface Dose {
+  id: string;
+  productId: string;
+  time: number;
+  date: ISODate;
+  count: number;
+  reason?: DoseReason;
+  helped?: 'yes' | 'partly' | 'no';
+}
+
 /** Her answer to "Did you have a period around <date>?" — "no" means the long cycle is real. */
 export interface CycleAnswer {
   cycleStart: ISODate;
@@ -157,6 +173,8 @@ export interface RecordMap {
   prediction: PredictionSnapshot;
   sex: SexLog;
   cycleAnswer: CycleAnswer;
+  dose: Dose;
+  product: Product;
 }
 export type RecordType = keyof RecordMap;
 

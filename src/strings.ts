@@ -70,7 +70,7 @@ export const t = {
     dateYesterday: 'Yesterday',
     pickDate: 'Other day',
     tiles: { period: 'Period', pain: 'Pain', painkiller: 'Painkiller', sex: 'Sex', checkIn: 'Check-in', test: 'Test', note: 'Note' },
-    painkillerSoon: 'Painkiller logging arrives with the leaflet checks (phase 3).',
+
     flowQ: 'Bleeding',
     saved: 'Saved',
     clear: 'Clear this day',
@@ -112,7 +112,7 @@ export const t = {
     deleteAll: 'Delete everything',
     deleteConfirm: 'Delete all data on this device? This can’t be undone.',
     deleteConfirm2: 'Really delete? There is no backup yet.',
-    version: 'Peryo 0.2 · phase 2 (this device only)',
+    version: 'Peryo 0.3 · phase 3 (this device only)',
   },
 
   setup: {
@@ -250,6 +250,96 @@ export const t = {
     tests: { lh: 'LH test', pregnancy: 'Pregnancy test' },
     sexEntry: 'Sex',
     note: 'Note',
+  },
+
+  pk: {
+    title: 'Painkiller',
+    whichQ: 'Which one?',
+    howManyQ: 'How many?',
+    whenQ: 'When?',
+    now: 'Now',
+    reasonQ: 'What for?',
+    reasons: { cramps: 'Cramps', headache: 'Headache', back: 'Back', other: 'Other' },
+    save: 'Save',
+    noMeds: 'No medicines chosen yet. Add yours in You → My medicines.',
+    todayTitle: 'Painkillers',
+    logOne: 'Log a painkiller',
+    logged24: (what: string, breakdown: string) => `Logged in the last 24 h: ${what} (${breakdown}).`,
+    leafletMax: (max: string) => `The leaflet says: no more than ${max} in a day without a doctor’s advice.`,
+    leafletDose: (first: string | undefined, single: string, interval: string | undefined) =>
+      `The leaflet says: ${first ? `first dose ${first}, then ` : ''}${single}${interval ? ` every ${interval}` : ''}.`,
+    lastAgo: (name: string, ago: string, interval?: string) =>
+      `Last ${name} logged ${ago}.${interval ? ` The leaflet says to wait ${interval} between doses.` : ''}`,
+    noLeaflet: 'Leaflet limits for this product aren’t in Peryo yet — check the leaflet in your pack.',
+    source: (src: string, date: string) => `Leaflet: ${src}. Checked ${date}.`,
+    yourPack: 'from your pack’s leaflet',
+    daysCycle: (n: number) => `You’ve logged painkillers on ${n} day${n === 1 ? '' : 's'} this cycle.`,
+    helpedQ: 'Did it help?',
+    helped: { yes: 'Yes', partly: 'Partly', no: 'No' },
+    remove: 'Remove',
+    todayCount: (n: number, time?: string) => (n === 0 ? 'none today' : `today${time ? `, ${time}` : ''}`),
+    standing: 'Peryo shows what you logged next to what the leaflet says. It never works out a dose — follow the leaflet or your doctor or pharmacist.',
+  },
+
+  /** Fixed, human-written safety copy. Never generated or reworded by AI. */
+  safety: {
+    over_max: {
+      title: 'More than the leaflet says',
+      body: (names: string) => `You’ve logged more ${names} in 24 hours than its leaflet allows. If you’ve taken more than the leaflet says, contact a pharmacist or doctor, even if you feel well. Call 112 if you feel unwell.`,
+    },
+    two_nsaids: {
+      title: 'Two anti-inflammatory painkillers',
+      body: (names: string) => `You logged ${names} within 24 hours. The leaflets for these medicines say not to take them together. A pharmacist can advise.`,
+    },
+    two_paracetamol: {
+      title: 'Paracetamol in two products',
+      body: (names: string, mg: number) => `${names} both contain paracetamol — ${mg.toLocaleString('en-GB')} mg together in the last 24 hours. Check the leaflets or ask a pharmacist.`,
+    },
+    consecutive_days: {
+      title: 'Several days in a row',
+      body: (name: string, n: number, max: number) => `You’ve logged ${name} on ${n} days in a row. Its leaflet says not to take it for more than ${max} days without a doctor’s advice. Consider talking to a doctor.`,
+    },
+    metamizole: {
+      title: 'About metamizole',
+      body: () => 'If you get a fever, chills, a sore throat, or sores in your mouth or genitals while taking metamizole or in the days after, stop taking it and get urgent medical help.',
+    },
+    pregnancy_nsaid: {
+      title: 'Pregnancy and anti-inflammatory painkillers',
+      body: () => 'Regulators advise avoiding these from week 20 of pregnancy unless a doctor advises it. Ask your doctor or pharmacist.',
+    },
+  },
+
+  painRelief: {
+    title: 'Pain & relief',
+    tileSub: 'Cramps by day, what helped',
+    back: 'Insights',
+    crampsByDay: 'Cramps by period day',
+    crampsSub: (n: number) => `Average on a 0–10 scale across ${n} logged period${n === 1 ? '' : 's'}.`,
+    noCramps: 'Log your cramps in the check-in on period days to see this.',
+    helped: 'What helped you',
+    helpedSub: 'How often it helped when you tried it (partly counts as half).',
+    noHelped: 'Log what you tried in the check-in’s Relief step, or whether a painkiller helped.',
+    times: (n: number) => `${n}×`,
+    tip: 'Personal tips for your next period arrive with the AI analysis.',
+    day: (n: number) => `Day ${n}`,
+  },
+
+  meds: {
+    title: 'My medicines',
+    sub: 'These appear when you log a painkiller.',
+    checked: 'leaflet checked',
+    notChecked: 'check your pack’s leaflet',
+    add: 'Add one from your pack',
+    name: 'Name',
+    ingredient: 'Active ingredient',
+    mg: 'mg per tablet',
+    unit: 'Form',
+    maxPerDay: 'Most per day (from the leaflet)',
+    interval: 'Hours between doses (from the leaflet)',
+    maxDays: 'Most days without a doctor (from the leaflet)',
+    fromPack: 'Copy these from the leaflet in the pack. Leave a field empty if you’re not sure.',
+    save: 'Add medicine',
+    cancel: 'Cancel',
   },
 
   disclaimer: 'Peryo is an awareness tool. It isn’t a medical device and isn’t contraception.',

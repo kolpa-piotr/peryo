@@ -1,6 +1,8 @@
 import { diffDays, fmtDay, fmtRange, fmtShort, today as todayISO } from '../lib/dates';
 import type { Prediction } from '../engine/predict';
 import type { DayLog, Settings } from '../data/types';
+import type { PainkillerFacts } from '../engine/painkillers';
+import { SafetyCards, clock } from './Painkillers';
 import { t } from '../strings';
 import { IconEgg } from './icons';
 
@@ -12,9 +14,11 @@ interface Props {
   onLogDate: (date: string) => void;
   onMissedNo: (cycleStart: string) => void;
   onCheckIn: () => void;
+  pkFacts: PainkillerFacts;
+  onPainkillers: () => void;
 }
 
-export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn }: Props) {
+export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, onCheckIn, pkFacts, onPainkillers }: Props) {
   const showPhases = track.phases;
   const now = todayISO();
   const longDate = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -22,6 +26,9 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
   return (
     <main class="screen" aria-label={t.tabs.today}>
       <div class="topline"><p class="date-label">{longDate}</p></div>
+
+      {/* Painkiller safety displays come first: fixed copy, never AI */}
+      {track.painkillers && <SafetyCards safety={pkFacts.safety.filter((x) => x.level !== 'info')} />}
 
       {p.status === 'paused' && (
         <div class="card-soft"><p class="small">{t.today.paused[p.pausedReason!]}</p></div>
@@ -100,10 +107,15 @@ export function Today({ p, day, track, onOpenCalendar, onLogDate, onMissedNo, on
             </button>
           )}
           {track.painkillers && (
-            <div class="tile tile-slate" aria-disabled="true">
+            <button class="tile tile-slate" onClick={onPainkillers}>
               <span style={{ fontSize: '16px', fontWeight: 700 }}>{t.today.painkillers}</span>
-              <span class="chip chip-soon" style={{ alignSelf: 'flex-start' }}>{t.today.soon}</span>
-            </div>
+              <span style={{ fontFamily: 'var(--display)', fontWeight: 800, fontSize: '40px', lineHeight: 0.9 }}>
+                {pkFacts.countToday}{' '}
+                <span style={{ fontFamily: 'var(--text)', fontSize: '16px', fontWeight: 700 }}>
+                  {t.pk.todayCount(pkFacts.countToday, pkFacts.lastToday ? clock(pkFacts.lastToday.time) : undefined)}
+                </span>
+              </span>
+            </button>
           )}
         </div>
       )}

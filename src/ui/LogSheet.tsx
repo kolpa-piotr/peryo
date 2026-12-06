@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addDays, fmtDay, today as todayISO, type ISODate } from '../lib/dates';
-import { FLOWS, type DayLog, type Flow, type SexLog, type Settings, type TestResult } from '../data/types';
+import { FLOWS, type DayLog, type Dose, type Flow, type SexLog, type Settings, type TestResult } from '../data/types';
+import type { Product } from '../data/products';
+import type { PainkillerFacts } from '../engine/painkillers';
+import { PainkillerForm, PainkillerPanel } from './Painkillers';
 import { t } from '../strings';
 import { ChipOne, ChipToggle, Rate } from './controls';
 import { Drops } from './icons';
 import type { StepKey } from './CheckIn';
 
-type View = 'tiles' | 'period' | 'sex' | 'test' | 'note';
+export type View = 'tiles' | 'period' | 'sex' | 'test' | 'note' | 'painkiller' | 'pkStatus';
 
 interface Props {
   date: ISODate;
@@ -14,6 +17,12 @@ interface Props {
   sex: SexLog[];
   track: Settings['track'];
   start?: View;
+  meds: Product[];
+  products: Product[];
+  doses: Dose[];
+  pkFacts: PainkillerFacts;
+  onSaveDose: (d: Omit<Dose, 'id'> & { id?: string }) => Promise<void>;
+  onDeleteDose: (d: Dose) => Promise<void>;
   onUpdateDay: (date: ISODate, patch: Partial<DayLog>) => Promise<void>;
   onSaveSex: (log: Omit<SexLog, 'id'> & { id?: string }) => Promise<void>;
   onDeleteSex: (log: SexLog) => Promise<void>;
@@ -67,7 +76,7 @@ export function LogSheet(props: Props) {
             onPick={(k) => {
               if (k === 'checkIn') props.onOpenCheckIn(date);
               else if (k === 'pain') props.onOpenCheckIn(date, ['pain']);
-              else if (k !== 'painkiller') setView(k);
+              else setView(k);
             }} />
         )}
 
@@ -84,6 +93,18 @@ export function LogSheet(props: Props) {
 
         {view === 'test' && (
           <TestForm day={day} onSave={async (patch) => { await onUpdateDay(date, patch); savedThenClose(); }} />
+        )}
+
+        {view === 'painkiller' && (
+          <PainkillerForm date={date} meds={props.meds}
+            onSave={async (d) => { await props.onSaveDose(d); setFlash(t.log.saved); setView('pkStatus'); }} />
+        )}
+
+        {view === 'pkStatus' && (
+          <PainkillerPanel facts={props.pkFacts} doses={props.doses} products={props.products}
+            onHelped={(d, v) => props.onSaveDose({ ...d, helped: v })}
+            onRemove={(d) => props.onDeleteDose(d)}
+            onLog={() => { setFlash(''); setView('painkiller'); }} />
         )}
 
         {view === 'note' && (
@@ -119,17 +140,13 @@ function Tiles({ date, day, daySex, track, onPick }: {
       <h2 class="h2">{fmtDay(date)}</h2>
       <DaySummary day={day} daySex={daySex} />
       <div class="tiles">
-        {visible.map(([k, color]) => {
-          const soon = k === 'painkiller';
-          return (
-            <button key={k} class="logtile" disabled={soon} onClick={() => onPick(k)}>
-              <span class="dot" style={{ background: soon ? 'var(--line)' : color }} aria-hidden="true" />
-              <span>{t.log.tiles[k]}{soon && <><br /><small style={{ fontWeight: 600 }}>{t.today.soon}</small></>}</span>
-            </button>
-          );
-        })}
+        {visible.map(([k, color]) => (
+          <button key={k} class="logtile" onClick={() => onPick(k)}>
+            <span class="dot" style={{ background: color }} aria-hidden="true" />
+            <span>{t.log.tiles[k]}</span>
+          </button>
+        ))}
       </div>
-      {track.painkillers && <p class="disclaimer">{t.log.painkillerSoon}</p>}
     </>
   );
 }
