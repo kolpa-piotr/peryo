@@ -223,13 +223,21 @@ async function main(): Promise<void> {
   a.addAction('Preview small');
   a.addAction('Preview medium');
   a.addAction(code ? 'Change code' : 'Enter code');
+  a.addAction('Send a test reminder');
   if (blob?.app) a.addAction('Open Peryo');
   a.addCancelAction('Done');
   const i = await a.present();
   if (i === 0) await build(v, blob, 'small', !!code, stale).presentSmall();
   if (i === 1) await build(v, blob, 'medium', !!code, stale).presentMedium();
   if (i === 2) { Keychain.contains(KEY) && Keychain.remove(KEY); await askForCode(); }
-  if (i === 3 && blob?.app) Safari.open(blob.app);
+  if (i === 3) {
+    const n = new Notification();
+    n.identifier = 'peryo-test'; n.threadIdentifier = 'peryo-test';
+    n.title = 'Peryo test'; n.body = 'Reminders work. Lock your phone — this arrives in 10 seconds.';
+    n.setTriggerDate(new Date(Date.now() + 10_000));
+    await n.schedule();
+  }
+  if (i === 4 && blob?.app) Safari.open(blob.app);
   Script.complete();
 }
 
